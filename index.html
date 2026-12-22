@@ -824,12 +824,12 @@ async function pullFromCloud(notify = false) {
     return;
   }
   try {
-   const res = await fetch(`${SYNC_CONFIG.url}/rest/v1/kv_store?key=eq.${encodeURIComponent(SYNC_CONFIG.roomKey)}&select=payload`, {
-        headers: {
-          'apikey': SYNC_CONFIG.anonKey,
-          'Authorization': `Bearer ${SYNC_CONFIG.anonKey}`
-        }
-      });
+    const res = await fetch(`${SYNC_CONFIG.url}/rest/v1/kv_store?key=eq.${encodeURIComponent(SYNC_CONFIG.roomKey)}&select=payload`, {
+      headers: {
+        'apikey': SYNC_CONFIG.anonKey,
+        'Authorization': `Bearer ${SYNC_CONFIG.anonKey}`
+      }
+    });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const rows = await res.json();
     const remote = rows && rows[0] ? rows[0].payload : null;
@@ -839,7 +839,7 @@ async function pullFromCloud(notify = false) {
       localStorage.setItem(STORAGE_KEY, serialized);
       localStorage.setItem(BACKUP_KEY, serialized);
       idbSaveState(state);
-      if (currentUser) switchView(currentView);
+      if (currentUser) switchView(currentUser);
       updateSyncBadge('클라우드 동기화됨', true);
       if (notify) showToast('클라우드에서 최신 데이터를 불러왔습니다.');
     } else if (notify) {
