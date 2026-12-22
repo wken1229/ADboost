@@ -800,6 +800,7 @@ async function pushToCloud() {
       method: 'POST',
       headers: {
         'apikey': SYNC_CONFIG.anonKey,
+        'Authorization': `Bearer ${SYNC_CONFIG.anonKey}`,
         'Content-Type': 'application/json',
         'Prefer': 'resolution=merge-duplicates'
       },
@@ -825,7 +826,11 @@ async function pullFromCloud(notify = false) {
   try {
     const res = await fetch(`${SYNC_CONFIG.url}/rest/v1/kv_store?key=eq.${encodeURIComponent(SYNC_CONFIG.roomKey)}&select=payload`, {
       headers: {
-        'apikey': SYNC_CONFIG.anonKey
+        'apikey': SYNC_CONFIG.anonKey,
+
+        'Authorization': `Bearer ${SYNC_CONFIG.anonKey}`
+      }
+        
       }
     });
     if (!res.ok) throw new Error('HTTP ' + res.status);
