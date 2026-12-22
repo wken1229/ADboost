@@ -824,15 +824,12 @@ async function pullFromCloud(notify = false) {
     return;
   }
   try {
-    const res = await fetch(`${SYNC_CONFIG.url}/rest/v1/kv_store?key=eq.${encodeURIComponent(SYNC_CONFIG.roomKey)}&select=payload`, {
-      headers: {
-        'apikey': SYNC_CONFIG.anonKey,
-
-        'Authorization': `Bearer ${SYNC_CONFIG.anonKey}`
-      }
-        
-      }
-    });
+   const res = await fetch(`${SYNC_CONFIG.url}/rest/v1/kv_store?key=eq.${encodeURIComponent(SYNC_CONFIG.roomKey)}&select=payload`, {
+        headers: {
+          'apikey': SYNC_CONFIG.anonKey,
+          'Authorization': `Bearer ${SYNC_CONFIG.anonKey}`
+        }
+      });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const rows = await res.json();
     const remote = rows && rows[0] ? rows[0].payload : null;
