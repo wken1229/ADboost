@@ -821,16 +821,48 @@ document.getElementById('login-form').addEventListener('submit', e => {
     document.getElementById('login-error').textContent = '아이디 또는 비밀번호가 일치하지 않습니다.';
     return;
   }
-  currentUser = found;
+  enterApp(found, 'place');
+});
+
+const SESSION_USER_KEY = 'adboost_session_user';
+const SESSION_VIEW_KEY = 'adboost_session_view';
+
+function enterApp(user, initialView) {
+  currentUser = user;
+  try {
+    localStorage.setItem(SESSION_USER_KEY, user.id);
+  } catch (e) {}
   document.getElementById('login-screen').style.display = 'none';
   document.getElementById('app').style.display = 'block';
-  document.getElementById('sb-user-name').textContent = `${found.id} (${found.name})`;
-  document.getElementById('sb-user-role').textContent = roleLabel(found.role);
+  document.getElementById('sb-user-name').textContent = `${user.id} (${user.name})`;
+  document.getElementById('sb-user-role').textContent = roleLabel(user.role);
   document.getElementById('topbar-date').textContent = `기본 시작일(익일): ${getTomorrowISO()}`;
-  switchView('place');
-});
+  const validViews = ['place', 'shopping', 'settlement', 'accounts', 'notices'];
+  const targetView = validViews.includes(initialView) ? initialView : 'place';
+  switchView(targetView);
+}
+
+function restoreSession() {
+  try {
+    const savedId = localStorage.getItem(SESSION_USER_KEY);
+    if (!savedId) return;
+    const found = state.users.find(u => u.id === savedId);
+    if (!found) {
+      localStorage.removeItem(SESSION_USER_KEY);
+      localStorage.removeItem(SESSION_VIEW_KEY);
+      return;
+    }
+    const savedView = localStorage.getItem(SESSION_VIEW_KEY) || 'place';
+    enterApp(found, savedView);
+  } catch (e) {}
+}
+
 function logout() {
   currentUser = null;
+  try {
+    localStorage.removeItem(SESSION_USER_KEY);
+    localStorage.removeItem(SESSION_VIEW_KEY);
+  } catch (e) {}
   document.getElementById('app').style.display = 'none';
   document.getElementById('login-screen').style.display = 'flex';
   document.getElementById('login-pw').value = '';
@@ -847,13 +879,16 @@ document.querySelectorAll('.nav-item').forEach(el => {
 
 function switchView(view) {
   currentView = view;
+  try {
+    if (currentUser) localStorage.setItem(SESSION_VIEW_KEY, view);
+  } catch (e) {}
   document.querySelectorAll('.nav-item').forEach(el => el.classList.toggle('active', el.dataset.view === view));
   const titles = {
     dashboard: ['AD BOOST', '대시보드'],
     place: ['플레이스', '일반키워드'],
     shopping: ['쇼핑', '상품키워드'],
     coupang: ['쿠팡', '상품키워드'],
-    settlement: ['정산 관리', '정산 집계 (AUTO)'],
+    settlement: ['정산 관리', '정산 집계'],
     accounts: ['회원 관리', '계정 관리'],
     notices: ['커뮤니티', '공지사항']
   };
@@ -957,9 +992,9 @@ function renderDashboard(el) {
               <th>아이디</th>
               <th>이름 / 업체명</th>
               <th>권한</th>
-              <th>신규 일수 (건수)</th>
-              <th>연장 일수 (건수)</th>
-              <th>환불 일수 (건수)</th>
+              <th>신규 일수</th>
+              <th>연장 일수</th>
+              <th>환불 일수</th>
               <th>합계 총 일수</th>
             </tr>
           </thead>
@@ -1658,9 +1693,11 @@ function renderSettlement(el) {
 
   // 각자 관리할 수 있는 계정별 정산 현황
   const userRows = state.users.filter(u => allowedIds.includes(u.id)).map(u => {
-    const scopeIds = (u.role === 'admin') ? state.users.map(x => x.id)
+    const rawScopeIds = (u.role === 'admin') ? state.users.map(x => x.id)
       : (u.role === 'distributor' || u.role === 'agency') ? getDescendantUserIds(u.id)
       : [u.id];
+    // 절대 다른 계정 데이터가 섞이지 않도록 현재 로그인 사용자의 allowedIds와 교집합만 허용
+    const scopeIds = rawScopeIds.filter(id => allowedIds.includes(id));
     const uLedger = targetLedger.filter(entry => scopeIds.includes(entry.userId));
     const nList = uLedger.filter(x => x.type === '신규');
     const eList = uLedger.filter(x => x.type === '연장');
@@ -1710,7 +1747,7 @@ function renderSettlement(el) {
 
     <div class="panel">
       <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;">
-        <div class="panel-title" style="margin:0;">일별 · 요일별 누적 정산 기록 (영구 보존)</div>
+        <div class="panel-title" style="margin:0;">일별 · 요일별 누적 정산 기록</div>
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
           <button class="btn ${settlementViewMode==='daily'?'btn-primary':'btn-dark'}" onclick="setSettlementMode('daily')">날짜별 보기</button>
           <button class="btn ${settlementViewMode==='weekday'?'btn-primary':'btn-dark'}" onclick="setSettlementMode('weekday')">요일별 보기</button>
@@ -1728,10 +1765,10 @@ function renderSettlement(el) {
         <table style="min-width:680px;">
           <thead>
             <tr>
-              <th>${settlementViewMode === 'daily' ? '날짜 (요일)' : '요일'}</th>
-              <th>신규 일수 (건수)</th>
-              <th>연장 일수 (건수)</th>
-              <th>환불 일수 (건수)</th>
+              <th>${settlementViewMode === 'daily' ? '날짜' : '요일'}</th>
+              <th>신규 일수</th>
+              <th>연장 일수</th>
+              <th>환불 일수</th>
               <th>합계 총 일수</th>
             </tr>
           </thead>
@@ -1766,7 +1803,7 @@ function renderSettlement(el) {
     </div>
 
     <div class="panel">
-      <div class="panel-title">계정별 정산 집계 (본인 권한 범위 내 관리 가능 계정만 표시)</div>
+      <div class="panel-title">계정별 정산 집계</div>
       <div class="table-wrap">
         <table style="min-width:720px;">
           <thead>
@@ -1948,7 +1985,7 @@ function renderNotices(el) {
   el.innerHTML = `
     ${isAdmin ? `
       <div class="panel">
-        <div class="panel-title">공지 등록 (최고 관리자)</div>
+        <div class="panel-title">공지 등록</div>
         <div style="display:flex;gap:8px;margin-bottom:8px;">
           <input id="nt-title" class="form-input" placeholder="공지 제목을 입력하세요" />
           <button class="btn btn-primary" onclick="addNotice()">등록</button>
@@ -1979,6 +2016,9 @@ function addNotice() {
   renderNotices(document.getElementById('view-container'));
   showToast('공지사항이 등록되었습니다.');
 }
+
+// 페이지 새로고침(F5) 시 로그인 상태 및 마지막 메뉴 자동 복원
+restoreSession();
 </script>
 </body>
 </html>
