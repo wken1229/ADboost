@@ -482,7 +482,14 @@
           <span>/</span>
           <strong id="topbar-title">대시보드</strong>
         </div>
-        <div style="font-size:12px;color:var(--text-muted);" id="topbar-date"></div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span id="sync-badge" style="padding:3px 9px;border-radius:99px;font-size:11px;font-weight:700;background:#e2e8f0;color:#334155;">로컬 저장 모드</span>
+          <button type="button" class="btn btn-dark" style="height:28px;padding:0 10px;font-size:11.5px;" onclick="exportBackupJSON()">↓ 백업 내보내기</button>
+          <button type="button" class="btn btn-dark" style="height:28px;padding:0 10px;font-size:11.5px;" onclick="document.getElementById('backup-json-input').click()">↑ 백업 가져오기</button>
+          <button type="button" class="btn btn-primary" style="height:28px;padding:0 10px;font-size:11.5px;" onclick="pullFromCloud(true)">↻ 동기화</button>
+          <input type="file" id="backup-json-input" accept=".json" style="display:none" onchange="importBackupJSON(event)" />
+          <div style="font-size:12px;color:var(--text-muted);margin-left:4px;" id="topbar-date"></div>
+        </div>
       </header>
       <div class="content" id="view-container"></div>
     </main>
@@ -761,12 +768,130 @@ function loadState() {
   return JSON.parse(JSON.stringify(defaultState));
 }
 
+// ==================== ALL-BROWSER CLOUD SYNC CONFIG ====================
+// 크롬·엣지·사파리·웨일·모바일 등 모든 브라우저 실시간 동기화를 원하면
+// Supabase 프로젝트의 url, anonKey를 입력하고 enabled를 true로 바꾸세요.
+const SYNC_CONFIG = {
+  enabled: false,
+  url: '',       // 예: 'https://xxxx.supabase.co'
+  anonKey: '',   // 예: 'eyJ...'
+  roomKey: 'adboost_shared_state_v1'
+};
+
+function updateSyncBadge(text, isOk = false) {
+  const b = document.getElementById('sync-badge');
+  if (!b) return;
+  b.textContent = text;
+  b.style.background = isOk ? '#dcfce7' : '#e2e8f0';
+  b.style.color = isOk ? '#166534' : '#334155';
+}
+
+let _cloudPushTimer = null;
+function scheduleCloudPush() {
+  if (!SYNC_CONFIG.enabled || !SYNC_CONFIG.url || !SYNC_CONFIG.anonKey) return;
+  clearTimeout(_cloudPushTimer);
+  _cloudPushTimer = setTimeout(() => { pushToCloud(); }, 400);
+}
+
+async function pushToCloud() {
+  if (!SYNC_CONFIG.enabled || !SYNC_CONFIG.url || !SYNC_CONFIG.anonKey) return;
+  try {
+    const res = await fetch(`${SYNC_CONFIG.url}/rest/v1/kv_store?on_conflict=key`, {
+      method: 'POST',
+      headers: {
+        'apikey': SYNC_CONFIG.anonKey,
+        'Authorization': `Bearer ${SYNC_CONFIG.anonKey}`,
+        'Content-Type': 'application/json',
+        'Prefer': 'resolution=merge-duplicates'
+      },
+      body: JSON.stringify({
+        key: SYNC_CONFIG.roomKey,
+        payload: state,
+        updated_at: new Date().toISOString()
+      })
+    });
+    if (res.ok) updateSyncBadge('클라우드 동기화됨', true);
+    else updateSyncBadge('동기화 오류(로컬 저장)');
+  } catch (e) {
+    updateSyncBadge('오프라인(로컬 저장)');
+  }
+}
+
+async function pullFromCloud(notify = false) {
+  if (!SYNC_CONFIG.enabled || !SYNC_CONFIG.url || !SYNC_CONFIG.anonKey) {
+    updateSyncBadge('로컬 저장 모드', false);
+    if (notify) showToast('클라우드 미설정 상태입니다. [백업 내보내기/가져오기]로 브라우저 간 이동하거나 SYNC_CONFIG를 설정하세요.');
+    return;
+  }
+  try {
+    const res = await fetch(`${SYNC_CONFIG.url}/rest/v1/kv_store?key=eq.${encodeURIComponent(SYNC_CONFIG.roomKey)}&select=payload`, {
+      headers: {
+        'apikey': SYNC_CONFIG.anonKey,
+        'Authorization': `Bearer ${SYNC_CONFIG.anonKey}`
+      }
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const rows = await res.json();
+    const remote = rows && rows[0] ? rows[0].payload : null;
+    if (remote && (remote.updatedAt || 0) >= (state.updatedAt || 0)) {
+      state = normalizeState(remote);
+      const serialized = JSON.stringify(state);
+      localStorage.setItem(STORAGE_KEY, serialized);
+      localStorage.setItem(BACKUP_KEY, serialized);
+      idbSaveState(state);
+      if (currentUser) switchView(currentView);
+      updateSyncBadge('클라우드 동기화됨', true);
+      if (notify) showToast('클라우드에서 최신 데이터를 불러왔습니다.');
+    } else if (notify) {
+      updateSyncBadge('클라우드 동기화됨', true);
+      showToast('이미 최신 상태입니다.');
+    }
+  } catch (e) {
+    updateSyncBadge('오프라인(로컬 저장)');
+    if (notify) showToast('클라우드 불러오기에 실패했습니다.');
+  }
+}
+
+function exportBackupJSON() {
+  try {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `adboost-backup-${getTodayISO()}.json`;
+    a.click();
+    showToast('전체 작업 내역을 JSON 백업 파일로 내보냈습니다.');
+  } catch (e) {
+    showToast('백업 내보내기에 실패했습니다.');
+  }
+}
+
+function importBackupJSON(e) {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(String(reader.result || '{}'));
+      state = normalizeState(parsed);
+      saveState();
+      if (currentUser) switchView(currentView);
+      showToast('백업 데이터를 불러와 현재 브라우저에 적용했습니다.');
+    } catch (err) {
+      showToast('올바른 JSON 백업 파일이 아닙니다.');
+    }
+  };
+  reader.readAsText(file, 'utf-8');
+  e.target.value = '';
+}
+
 function saveState() {
   try {
+    state.updatedAt = Date.now();
     const serialized = JSON.stringify(state);
     localStorage.setItem(STORAGE_KEY, serialized);
     localStorage.setItem(BACKUP_KEY, serialized);
     idbSaveState(state);
+    scheduleCloudPush();
   } catch (e) {
     console.warn('저장 오류:', e);
   }
@@ -2117,6 +2242,8 @@ function addNotice() {
     idbSaveState(state);
     restoreSession();
   }
+  pullFromCloud(false);
+  setInterval(() => pullFromCloud(false), 15000);
 })();
 </script>
 </body>
