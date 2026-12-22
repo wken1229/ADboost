@@ -699,10 +699,8 @@ function escapeAttr(val) {
 
 // ==================== INITIAL DATA & STATE ====================
 const STORAGE_KEY = 'boost_platform_v8_reset';
-// 기존 브라우저에 남아 있던 이전 버전 계정·일수 데이터 완전 삭제
-['boost_platform_v6', 'boost_platform_v7_clean'].forEach(k => {
-  try { localStorage.removeItem(k); } catch (e) {}
-});
+const LEGACY_KEYS = ['boost_platform_v7_clean', 'boost_platform_v6'];
+const BACKUP_KEY = 'boost_platform_backup_safe';
 const defaultTomorrow = getTomorrowISO();
 
 const defaultState = {
@@ -730,21 +728,107 @@ function setSelectedDateFilter(val) {
   else if (currentView === 'settlement') renderSettlement(document.getElementById('view-container'));
 }
 
+function normalizeState(parsed) {
+  if (!parsed || typeof parsed !== 'object') return JSON.parse(JSON.stringify(defaultState));
+  if (!Array.isArray(parsed.users) || parsed.users.length === 0) {
+    parsed.users = JSON.parse(JSON.stringify(defaultState.users));
+  } else if (!parsed.users.some(u => u.id === 'wken12')) {
+    parsed.users.unshift(JSON.parse(JSON.stringify(defaultState.users[0])));
+  }
+  parsed.pageSizes = Object.assign({ place: 30, shopping: 30, coupang: 30 }, parsed.pageSizes || {});
+  if (!Array.isArray(parsed.slots)) parsed.slots = [];
+  if (!Array.isArray(parsed.dailyLedger)) parsed.dailyLedger = [];
+  if (!Array.isArray(parsed.notices)) parsed.notices = JSON.parse(JSON.stringify(defaultState.notices));
+  if (typeof parsed.nextNo !== 'number' || !Number.isFinite(parsed.nextNo)) parsed.nextNo = 15314;
+  return parsed;
+}
+
 function loadState() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      parsed.pageSizes = Object.assign({ place: 30, shopping: 30, coupang: 30 }, parsed.pageSizes || {});
-      if (!Array.isArray(parsed.dailyLedger)) parsed.dailyLedger = [];
-      return parsed;
-    }
-  } catch (e) {}
+  const keysToTry = [STORAGE_KEY, BACKUP_KEY, ...LEGACY_KEYS];
+  for (const key of keysToTry) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw) {
+        const parsed = normalizeState(JSON.parse(raw));
+        // If loaded from backup/legacy, immediately sync back to primary STORAGE_KEY
+        if (key !== STORAGE_KEY) {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+        }
+        return parsed;
+      }
+    } catch (e) {}
+  }
   return JSON.parse(JSON.stringify(defaultState));
 }
+
 function saveState() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  try {
+    const serialized = JSON.stringify(state);
+    localStorage.setItem(STORAGE_KEY, serialized);
+    localStorage.setItem(BACKUP_KEY, serialized);
+    idbSaveState(state);
+  } catch (e) {
+    console.warn('저장 오류:', e);
+  }
 }
+
+// IndexedDB 영구 백업 (localStorage가 초기화되더라도 브라우저에 별도 보관)
+const IDB_NAME = 'AdBoostPermanentDB';
+const IDB_STORE = 'appState';
+function openIDB() {
+  return new Promise((resolve, reject) => {
+    if (!window.indexedDB) return reject(new Error('IndexedDB not supported'));
+    const req = indexedDB.open(IDB_NAME, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(IDB_STORE)) {
+        db.createObjectStore(IDB_STORE);
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+function idbSaveState(data) {
+  openIDB().then(db => {
+    const tx = db.transaction(IDB_STORE, 'readwrite');
+    tx.objectStore(IDB_STORE).put(JSON.parse(JSON.stringify(data)), 'latest');
+  }).catch(() => {});
+}
+function idbLoadState() {
+  return openIDB().then(db => new Promise((resolve) => {
+    const tx = db.transaction(IDB_STORE, 'readonly');
+    const req = tx.objectStore(IDB_STORE).get('latest');
+    req.onsuccess = () => resolve(req.result || null);
+    req.onerror = () => resolve(null);
+  })).catch(() => null);
+}
+
+// 페이지 이탈/새로고침/탭 전환 직전 무조건 강제 저장
+function flushPendingInputs() {
+  try {
+    const active = document.activeElement;
+    if (active && active.classList && active.classList.contains('cell-input')) {
+      active.dispatchEvent(new Event('change'));
+    }
+  } catch (e) {}
+  saveState();
+}
+window.addEventListener('beforeunload', flushPendingInputs);
+window.addEventListener('pagehide', flushPendingInputs);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') flushPendingInputs();
+});
+
+// 다른 탭에서 변경 시 자동 동기화
+window.addEventListener('storage', (e) => {
+  if (e.key === STORAGE_KEY && e.newValue) {
+    try {
+      state = normalizeState(JSON.parse(e.newValue));
+      if (currentUser) switchView(currentView);
+    } catch (err) {}
+  }
+});
 function logSettlementEvent(userId, type, days, count = 1, date = getTodayISO()) {
   if (!Array.isArray(state.dailyLedger)) state.dailyLedger = [];
   state.dailyLedger.push({ date, userId, type, days: Number(days) || 0, count: Number(count) || 1 });
@@ -1200,11 +1284,11 @@ function renderWorkspace(el, ws) {
                 <td>${s.endDate}</td>
                 <td style="white-space:nowrap;font-weight:600;color:var(--text-primary);" title="익일구동 1일부터 시작 (${prog.label})">${prog.workDay}일째</td>
                 <td style="white-space:nowrap;font-weight:700;color:${remColor};" title="총 ${prog.totalDays}일 중 남은 일수">${prog.remainingDays}일</td>
-                <td><input type="text" class="cell-input" value="${escapeAttr(s.keyword)}" placeholder="100위이내 키워드" ${dis} onchange="updateSlotField(${s.no}, 'keyword', this.value)" /></td>
-                <td><input type="text" class="cell-input narrow" value="${escapeAttr(s.singleMid)}" placeholder="단일MID" ${dis} onchange="updateSlotField(${s.no}, 'singleMid', this.value)" /></td>
-                <td><input type="text" class="cell-input narrow" value="${escapeAttr(s.parentMid)}" placeholder="원부MID" ${dis} onchange="updateSlotField(${s.no}, 'parentMid', this.value)" /></td>
-                <td><input type="text" class="cell-input wide" value="${escapeAttr(s.url)}" placeholder="상품URL" ${dis} onchange="updateSlotField(${s.no}, 'url', this.value)" /></td>
-                <td><input type="text" class="cell-input wide" value="${escapeAttr(s.priceCompareUrl)}" placeholder="가격비교URL" ${dis} onchange="updateSlotField(${s.no}, 'priceCompareUrl', this.value)" /></td>
+                <td><input type="text" class="cell-input" value="${escapeAttr(s.keyword)}" placeholder="100위이내 키워드" ${dis} oninput="updateSlotField(${s.no}, 'keyword', this.value, true)" onchange="updateSlotField(${s.no}, 'keyword', this.value)" /></td>
+                <td><input type="text" class="cell-input narrow" value="${escapeAttr(s.singleMid)}" placeholder="단일MID" ${dis} oninput="updateSlotField(${s.no}, 'singleMid', this.value, true)" onchange="updateSlotField(${s.no}, 'singleMid', this.value)" /></td>
+                <td><input type="text" class="cell-input narrow" value="${escapeAttr(s.parentMid)}" placeholder="원부MID" ${dis} oninput="updateSlotField(${s.no}, 'parentMid', this.value, true)" onchange="updateSlotField(${s.no}, 'parentMid', this.value)" /></td>
+                <td><input type="text" class="cell-input wide" value="${escapeAttr(s.url)}" placeholder="상품URL" ${dis} oninput="updateSlotField(${s.no}, 'url', this.value, true)" onchange="updateSlotField(${s.no}, 'url', this.value)" /></td>
+                <td><input type="text" class="cell-input wide" value="${escapeAttr(s.priceCompareUrl)}" placeholder="가격비교URL" ${dis} oninput="updateSlotField(${s.no}, 'priceCompareUrl', this.value, true)" onchange="updateSlotField(${s.no}, 'priceCompareUrl', this.value)" /></td>
               </tr>`;
             }
             if (ws === 'coupang') {
@@ -1220,15 +1304,15 @@ function renderWorkspace(el, ws) {
                   <span class="status-badge ${statusClassMap[s.status] || ''}">${statusIconMap[s.status] || ''} ${s.status}</span>
                   <span class="type-tag">${s.type || '신규'}</span>
                 </td>
-                <td><input type="text" class="cell-input" value="${escapeAttr(s.keyword)}" placeholder="키워드" ${dis} onchange="updateSlotField(${s.no}, 'keyword', this.value)" /></td>
+                <td><input type="text" class="cell-input" value="${escapeAttr(s.keyword)}" placeholder="키워드" ${dis} oninput="updateSlotField(${s.no}, 'keyword', this.value, true)" onchange="updateSlotField(${s.no}, 'keyword', this.value)" /></td>
                 <td>
                   <div style="display:flex;align-items:center;gap:6px;">
                     ${thumbPreview}
                     <input type="text" class="cell-input" style="min-width:110px;" value="${escapeAttr(s.thumbnail)}" placeholder="이미지 URL" onchange="updateSlotField(${s.no}, 'thumbnail', this.value);renderWorkspace(document.getElementById('view-container'),'coupang')" />
                   </div>
                 </td>
-                <td><input type="text" class="cell-input" value="${escapeAttr(s.title)}" placeholder="상품명 입력" ${dis} onchange="updateSlotField(${s.no}, 'title', this.value)" /></td>
-                <td><input type="text" class="cell-input narrow" style="min-width:65px;max-width:80px;" value="${escapeAttr(s.rank)}" placeholder="순위" onchange="updateSlotField(${s.no}, 'rank', this.value)" /></td>
+                <td><input type="text" class="cell-input" value="${escapeAttr(s.title)}" placeholder="상품명 입력" ${dis} oninput="updateSlotField(${s.no}, 'title', this.value, true)" onchange="updateSlotField(${s.no}, 'title', this.value)" /></td>
+                <td><input type="text" class="cell-input narrow" style="min-width:65px;max-width:80px;" value="${escapeAttr(s.rank)}" placeholder="순위" oninput="updateSlotField(${s.no}, 'rank', this.value, true)" onchange="updateSlotField(${s.no}, 'rank', this.value)" /></td>
                 <td style="white-space:nowrap;font-weight:600;color:var(--text-primary);">${prog.totalDays}일</td>
                 <td style="white-space:nowrap;font-weight:700;color:${remColor};" title="${prog.label}">${prog.remainingDays}일</td>
                 <td>${s.startDate}</td>
@@ -1251,11 +1335,11 @@ function renderWorkspace(el, ws) {
               <td>${s.endDate}</td>
               <td style="white-space:nowrap;font-weight:600;color:var(--text-primary);" title="익일구동 1일부터 시작 (${prog.label})">${prog.workDay}일째</td>
               <td style="white-space:nowrap;font-weight:700;color:${remColor};" title="총 ${prog.totalDays}일 중 남은 일수">${prog.remainingDays}일</td>
-              <td><input type="text" class="cell-input" value="${escapeAttr(s.title)}" placeholder="${wsNameLabel} 입력" ${dis} onchange="updateSlotField(${s.no}, 'title', this.value)" /></td>
-              <td><input type="text" class="cell-input wide" value="${escapeAttr(s.url)}" placeholder="https://..." ${dis} onchange="updateSlotField(${s.no}, 'url', this.value)" /></td>
-              <td><input type="text" class="cell-input narrow" value="${escapeAttr(s.refNo)}" placeholder="번호 입력" ${dis} onchange="updateSlotField(${s.no}, 'refNo', this.value)" /></td>
-              <td><input type="text" class="cell-input" value="${escapeAttr(s.keyword)}" placeholder="순위추적키워드" ${dis} onchange="updateSlotField(${s.no}, 'keyword', this.value)" /></td>
-              <td><input type="text" class="cell-input" value="${escapeAttr(s.inflowKeyword)}" placeholder="유입키워드" ${dis} onchange="updateSlotField(${s.no}, 'inflowKeyword', this.value)" /></td>
+              <td><input type="text" class="cell-input" value="${escapeAttr(s.title)}" placeholder="${wsNameLabel} 입력" ${dis} oninput="updateSlotField(${s.no}, 'title', this.value, true)" onchange="updateSlotField(${s.no}, 'title', this.value)" /></td>
+              <td><input type="text" class="cell-input wide" value="${escapeAttr(s.url)}" placeholder="https://..." ${dis} oninput="updateSlotField(${s.no}, 'url', this.value, true)" onchange="updateSlotField(${s.no}, 'url', this.value)" /></td>
+              <td><input type="text" class="cell-input narrow" value="${escapeAttr(s.refNo)}" placeholder="번호 입력" ${dis} oninput="updateSlotField(${s.no}, 'refNo', this.value, true)" onchange="updateSlotField(${s.no}, 'refNo', this.value)" /></td>
+              <td><input type="text" class="cell-input" value="${escapeAttr(s.keyword)}" placeholder="순위추적키워드" ${dis} oninput="updateSlotField(${s.no}, 'keyword', this.value, true)" onchange="updateSlotField(${s.no}, 'keyword', this.value)" /></td>
+              <td><input type="text" class="cell-input" value="${escapeAttr(s.inflowKeyword)}" placeholder="유입키워드" ${dis} oninput="updateSlotField(${s.no}, 'inflowKeyword', this.value, true)" onchange="updateSlotField(${s.no}, 'inflowKeyword', this.value)" /></td>
             </tr>`;
           }).join('')}
         </tbody>
@@ -1280,17 +1364,19 @@ function renderWorkspace(el, ws) {
 }
 
 // Inline cell update (auto-save to localStorage)
-function updateSlotField(no, field, value) {
+function updateSlotField(no, field, value, silent = false) {
   const slot = state.slots.find(s => s.no === no);
   if (!slot) return;
   if (!canEditSlot(slot)) {
-    showToast('권한 제한: 하위 대행사 계정이 세팅한 슬롯은 수정할 수 없습니다.');
-    renderWorkspace(document.getElementById('view-container'), currentView);
+    if (!silent) {
+      showToast('권한 제한: 하위 대행사 계정이 세팅한 슬롯은 수정할 수 없습니다.');
+      renderWorkspace(document.getElementById('view-container'), currentView);
+    }
     return;
   }
   slot[field] = value;
   saveState();
-  showToast(`슬롯 #${no} 저장 완료`);
+  if (!silent) showToast(`슬롯 #${no} 저장 완료`);
 }
 
 function applyWsSearch(ws) {
@@ -2015,7 +2101,23 @@ function addNotice() {
 }
 
 // 페이지 새로고침(F5) 시 로그인 상태 및 마지막 메뉴 자동 복원
-restoreSession();
+// localStorage가 비어있거나 기본값뿐이면 IndexedDB 백업에서 자동 복구
+(function bootApp() {
+  const hasLocalData = !!(localStorage.getItem(STORAGE_KEY) || localStorage.getItem(BACKUP_KEY));
+  if (!hasLocalData) {
+    idbLoadState().then(saved => {
+      if (saved && ((Array.isArray(saved.slots) && saved.slots.length > 0) || (Array.isArray(saved.users) && saved.users.length > 1))) {
+        state = normalizeState(saved);
+        saveState();
+      }
+      restoreSession();
+    });
+  } else {
+    // 현재 상태를 IndexedDB에도 최신으로 백업
+    idbSaveState(state);
+    restoreSession();
+  }
+})();
 </script>
 </body>
 </html>
