@@ -398,8 +398,8 @@
     .modal-grid-2 { grid-template-columns: 1fr; }
   }
   @media (max-width: 768px) {
-  /* 1. 로그인 화면은 원래 숨김/표시 상태 존중 (같이 뜨지 않게) */
-  #login-screen:not([style*="display: none"]):not(.hidden) {
+  /* 1. 로그인 화면은 원래 숨김/표시 상태 존중 (같이 뜨지 않게) /
+  #login-screen:not([style="display: none"]):not(.hidden) {
     display: flex !important;
     flex-direction: column-reverse !important;
     gap: 12px !important;
@@ -482,6 +482,7 @@
     writing-mode: horizontal-tb !important;
   }
 }
+
 
 </style>
 </head>
