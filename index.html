@@ -594,127 +594,164 @@
     justify-content: center !important;
     flex: 0 0 auto !important;
   }
-   /* ===== 애드부스트 모바일 클린 스타일 ===== */
+  @media (max-width: 768px) {
+  /* ===== 애드부스트 모바일 최종 레이아웃 ===== */
   body {
-    background: #f4f7fb !important;
-    color: #0f172a !important;
+    background: #fbf7ef !important;
+    color: #1f1b16 !important;
     overflow-x: hidden !important;
   }
 
-  /* 1. 상단 가운데 '애드부스트' 배지 & 왼쪽 작은 ☰/✕ 버튼 */
-  #mobile-brand-title {
+  /* 0. 모바일 로그인창 정중앙 고정 (하단 치우침 차단) */
+  #login-screen,
+  .login-screen,
+  .auth-wrapper,
+  .login-wrapper {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100dvh !important;
+    margin: 0 !important;
+    padding: 20px 16px !important;
     display: flex !important;
-    align-items: center;
-    justify-content: center;
-    position: fixed;
-    top: 10px;
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 10002;
-    height: 38px;
-    padding: 0 16px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.96);
-    border: 1px solid #dbe4f0;
-    color: #0f172a;
-    font-size: 14px;
-    font-weight: 800;
-    letter-spacing: -0.02em;
-    white-space: nowrap;
-    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
-    pointer-events: none;
+    align-items: center !important;
+    justify-content: center !important;
+    overflow-y: auto !important;
+    z-index: 20000 !important;
+    background: #fbf7ef !important;
+  }
+  #login-screen > *,
+  .login-screen > *,
+  .login-card,
+  .login-box,
+  .auth-card {
+    width: 100% !important;
+    max-width: 420px !important;
+    margin: auto !important;
+    border-radius: 20px !important;
+    box-shadow: 0 14px 36px rgba(31, 27, 22, 0.12) !important;
   }
 
-  #mobile-menu-btn {
+  /* 1. 왼쪽 위 구석 작은 ☰ / ✕ 버튼 /
+  #mobile-menu-btn,
+  .mobile-menu-btn,
+  [id="menu-btn"] {
     display: inline-flex !important;
-    align-items: center;
-    justify-content: center;
-    position: fixed;
-    top: 10px;
-    left: 12px;
-    z-index: 10003;
-    width: 38px;
-    height: 38px;
-    padding: 0;
-    border-radius: 11px;
-    border: 1px solid #dbe4f0;
-    background: #ffffff;
-    color: #0f172a;
-    font-size: 16px;
-    font-weight: 800;
-    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
-    cursor: pointer;
+    align-items: center !important;
+    justify-content: center !important;
+    position: fixed !important;
+    top: 12px !important;
+    left: 12px !important;
+    z-index: 10003 !important;
+    width: 44px !important;
+    min-width: 44px !important;
+    max-width: 44px !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border-radius: 999px !important;
+    border: 1px solid #ede4d3 !important;
+    background: #ffffff !important;
+    color: #1f1b16 !important;
+    font-size: 18px !important;
+    font-weight: 800 !important;
+    line-height: 1 !important;
+    box-shadow: 0 6px 16px rgba(31, 27, 22, 0.12) !important;
+    cursor: pointer !important;
+  }
+
+  /* 2. 상단 가운데 '애드부스트' 로고 배지 */
+  #mobile-brand-title {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    position: fixed !important;
+    top: 10px !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    z-index: 10002 !important;
+    width: auto !important;
+    min-width: 148px !important;
+    height: 48px !important;
+    padding: 0 22px !important;
+    border-radius: 16px !important;
+    background: linear-gradient(180deg, #ffffff 0%, #fffaf0 100%) !important;
+    border: 1.5px solid #eadbc2 !important;
+    color: #111827 !important;
+    font-size: 17px !important;
+    font-weight: 900 !important;
+    letter-spacing: -0.03em !important;
+    white-space: nowrap !important;
+    box-shadow: 0 8px 22px rgba(31, 27, 22, 0.12) !important;
+    pointer-events: none !important;
+  }
+  #mobile-brand-title::before {
+    content: "⚡";
+    font-size: 15px;
   }
 
   #mobile-menu-backdrop {
     display: none;
     position: fixed;
     inset: 0;
-    background: rgba(15, 23, 42, 0.28);
-    backdrop-filter: blur(2px);
+    background: rgba(31, 27, 22, 0.28);
     z-index: 10000;
   }
   body.mobile-menu-open #mobile-menu-backdrop {
     display: block !important;
   }
 
-  /* 2. 왼쪽 위에서 깔끔하게 열리고 닫히는 컴팩트 메뉴 드로어 */
+  /* 3. 메뉴 열었을 때: 왼쪽 위 구석에 작게 뜨는 1열 메뉴창 */
   .sidebar,
   aside {
-    display: flex !important;
-    flex-direction: column !important;
-    gap: 6px !important;
+    display: none !important;
     position: fixed !important;
-    top: 56px !important;
+    top: 62px !important;
     left: 12px !important;
-    width: min(248px, calc(100vw - 24px)) !important;
-    max-height: calc(100vh - 72px) !important;
+    right: auto !important;
+    width: 220px !important;
+    max-width: calc(100vw - 24px) !important;
+    min-width: 0 !important;
+    height: auto !important;
+    max-height: 68vh !important;
     overflow-y: auto !important;
-    z-index: 10001 !important;
-    background: #ffffff !important;
-    border: 1px solid #dbe4f0 !important;
+    z-index: 10004 !important;
+    background: #fffdf9 !important;
+    padding: 8px !important;
     border-radius: 16px !important;
-    padding: 10px !important;
-    box-shadow: 0 14px 32px rgba(15, 23, 42, 0.16) !important;
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-    transform: translateY(-8px) scale(0.98);
-    transition: opacity 0.16s ease, transform 0.16s ease, visibility 0.16s ease;
+    border: 1px solid #ede4d3 !important;
+    box-shadow: 0 12px 28px rgba(31, 27, 22, 0.18) !important;
+    transform: none !important;
   }
   body.mobile-menu-open .sidebar,
   body.mobile-menu-open aside {
-    opacity: 1;
-    visibility: visible;
-    pointer-events: auto;
-    transform: translateY(0) scale(1);
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 6px !important;
   }
-  .sidebar a,
-  .sidebar button,
-  aside a,
-  aside button {
+  body.mobile-menu-open .sidebar a,
+  body.mobile-menu-open .sidebar button,
+  body.mobile-menu-open aside a,
+  body.mobile-menu-open aside button {
     width: 100% !important;
     min-height: 40px !important;
     padding: 8px 12px !important;
     border-radius: 10px !important;
-    border: 1px solid transparent !important;
-    background: #f8fafc !important;
-    color: #0f172a !important;
+    border: 1px solid #ece3d2 !important;
+    background: #ffffff !important;
+    color: #1f1b16 !important;
     font-size: 13px !important;
     font-weight: 700 !important;
+    display: flex !important;
+    align-items: center !important;
     justify-content: flex-start !important;
     text-align: left !important;
-  }
-  .sidebar a:active,
-  .sidebar button:active,
-  aside a:active,
-  aside button:active {
-    background: #eff6ff !important;
-    border-color: #bfdbfe !important;
-    color: #1d4ed8 !important;
+    box-shadow: none !important;
   }
 
-  /* 3. 본문 여백 & 카드 그리드 */
+  /* 4. 본문 여백 */
   .main,
   .main-content,
   .content,
@@ -723,29 +760,30 @@
     max-width: 100% !important;
     min-width: 0 !important;
     margin-left: 0 !important;
-    padding: 60px 12px 28px !important;
-    background: #f4f7fb !important;
+    padding: 72px 12px 28px !important;
+    background: #fbf7ef !important;
   }
 
+  /* 5. 통계 카드 2열 */
   .kpi-strip,
   .stats-row,
   .summary-strip {
     display: grid !important;
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 8px !important;
+    gap: 10px !important;
     width: 100% !important;
   }
   .kpi-strip > *,
   .stats-row > *,
   .summary-strip > * {
-    border-radius: 14px !important;
+    border-radius: 18px !important;
     background: #ffffff !important;
-    border: 1px solid #e2e8f0 !important;
-    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04) !important;
-    padding: 12px !important;
+    border: 1px solid #ede4d3 !important;
+    box-shadow: 0 4px 12px rgba(31, 27, 22, 0.04) !important;
+    padding: 14px !important;
   }
 
-  /* 4. 시작·중지·연장·환불·엑셀 버튼 & 필터 2열 정렬 */
+  /* 6. 슬롯추가/시작/중지/연장/환불/엑셀다운/엑셀업로드 2열 컬러 버튼 */
   .toolbar,
   .action-bar,
   .btn-group,
@@ -754,7 +792,7 @@
   .search-bar {
     display: grid !important;
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 8px !important;
+    gap: 10px !important;
     width: 100% !important;
   }
   .toolbar button,
@@ -766,30 +804,76 @@
   .search-bar button,
   .search-bar input {
     width: 100% !important;
-    min-height: 40px !important;
-    border-radius: 10px !important;
-    font-size: 13px !important;
-    font-weight: 700 !important;
+    min-height: 48px !important;
+    border-radius: 14px !important;
+    font-size: 14px !important;
+    font-weight: 800 !important;
     white-space: nowrap !important;
+    box-shadow: 0 3px 10px rgba(31, 27, 22, 0.06) !important;
   }
 
-  /* 5. 테이블 스크롤 & 페이지네이션 가로 정렬 유지 */
+  button[class*="add"],
+  button[id*="add"],
+  .btn-add {
+    background: linear-gradient(180deg, #dce9b8 0%, #c7dc98 100%) !important;
+    color: #2f3e14 !important;
+    border: 1px solid #b6cf82 !important;
+  }
+  button[class*="start"],
+  .btn-start {
+    background: #ffffff !important;
+    color: #374151 !important;
+    border: 1px solid #e5dfd3 !important;
+  }
+  button[class*="stop"],
+  .btn-stop {
+    background: #ffffff !important;
+    color: #6b7280 !important;
+    border: 1px solid #e5dfd3 !important;
+  }
+  button[class*="extend"],
+  .btn-extend {
+    background: linear-gradient(180deg, #f3dfb2 0%, #e7cb8e 100%) !important;
+    color: #4a3510 !important;
+    border: 1px solid #dbb974 !important;
+  }
+  button[class*="refund"],
+  .btn-refund {
+    background: linear-gradient(180deg, #ebb8b0 0%, #df9e94 100%) !important;
+    color: #ffffff !important;
+    border: 1px solid #d38b80 !important;
+  }
+  button[class*="down"],
+  button[class*="export"],
+  .btn-export {
+    background: linear-gradient(180deg, #3b9c1f 0%, #2b7b12 100%) !important;
+    color: #ffffff !important;
+    border: 1px solid #256b10 !important;
+  }
+  button[class*="up"],
+  button[class*="import"],
+  .btn-import {
+    background: linear-gradient(180deg, #c7e0a8 0%, #aed188 100%) !important;
+    color: #293b14 !important;
+    border: 1px solid #9bc272 !important;
+  }
+
+  /* 7. 표 가로 스크롤 & 페이지네이션 가로 정렬 /
   .table-wrap,
   .table-responsive,
   .grid-wrap {
     width: 100% !important;
     overflow-x: auto !important;
     -webkit-overflow-scrolling: touch !important;
-    border-radius: 14px !important;
+    border-radius: 16px !important;
     background: #ffffff !important;
-    border: 1px solid #e2e8f0 !important;
+    border: 1px solid #ede4d3 !important;
   }
-
   .pagination,
   .pagination-wrap,
   .page-nav,
   .pager,
-  [class*="pagin"] {
+  [class="pagin"] {
     display: flex !important;
     flex-direction: row !important;
     flex-wrap: wrap !important;
@@ -818,7 +902,6 @@
     justify-content: center !important;
     flex: 0 0 auto !important;
   }
-
 }
 
 
