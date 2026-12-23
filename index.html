@@ -397,14 +397,21 @@
     .modal-grid-4 { grid-template-columns: 1fr 1fr; }
     .modal-grid-2 { grid-template-columns: 1fr; }
   }
- /* PC에서는 모바일 메뉴 버튼 숨김 */
 #mobile-menu-btn,
 #mobile-menu-backdrop {
   display: none;
 }
 
 @media (max-width: 768px) {
-  /* 1. 로그인 화면은 원래 숨김/표시 상태 유지 /
+  html,
+  body {
+    height: auto !important;
+    min-height: 100% !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+  }
+
+  /* 로그인 화면은 원래 상태 유지 (로그인 후 화면과 겹치지 않게) /
   #login-screen:not([style="display: none"]):not(.hidden) {
     display: flex !important;
     flex-direction: column-reverse !important;
@@ -412,45 +419,48 @@
     padding: 12px !important;
   }
 
-  .login-visual-left,
-  .login-visual-left * {
-    max-width: 100% !important;
-    box-sizing: border-box !important;
-  }
-
-  /* 2. 전체 틀: 1단(전체 폭)으로 넓게 사용 */
+  /* 로그인 후 전체 컨테이너: 세로 제한 해제 */
   .app-shell,
   .app-layout,
   .dashboard-layout,
-  .layout {
+  .layout,
+  .main,
+  .main-content,
+  .content,
+  main {
     display: block !important;
     width: 100% !important;
+    max-width: 100% !important;
     min-width: 0 !important;
-    overflow-x: hidden !important;
+    height: auto !important;
+    max-height: none !important;
+    margin-left: 0 !important;
+    padding: 62px 10px 32px !important;
+    overflow-y: visible !important;
   }
 
-  /* 3. 우측 상단 햄버거(☰) 버튼 */
+  /* 왼쪽 위 메뉴 버튼 */
   #mobile-menu-btn {
     display: inline-flex !important;
     align-items: center;
     justify-content: center;
+    gap: 6px;
     position: fixed;
-    top: 12px;
-    right: 12px;
+    top: 10px;
+    left: 10px;
     z-index: 10002;
-    width: 42px;
-    height: 42px;
-    border-radius: 12px;
-    border: 1px solid #e5e7eb;
+    height: 40px;
+    padding: 0 12px;
+    border-radius: 10px;
+    border: 1px solid #cbd5e1;
     background: #ffffff;
-    color: #111827;
-    font-size: 20px;
+    color: #0f172a;
+    font-size: 13px;
     font-weight: 700;
     box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
     cursor: pointer;
   }
 
-  /* 메뉴 열렸을 때 뒤쪽 어두운 배경 */
   #mobile-menu-backdrop {
     display: none;
     position: fixed;
@@ -462,7 +472,7 @@
     display: block !important;
   }
 
-  /* 4. 사이드바: 평소엔 숨기고, ☰ 누르면 상단 2열 드롭다운으로 표시 */
+  /* 작업 관리 / 운영 관리 메뉴 창 (평소 숨김, 누르면 2열로 열림) */
   .sidebar,
   aside {
     display: none !important;
@@ -471,15 +481,13 @@
     left: 0 !important;
     right: 0 !important;
     width: 100% !important;
-    max-width: 100% !important;
-    height: auto !important;
-    max-height: 85vh !important;
+    max-height: 82vh !important;
     overflow-y: auto !important;
-    z-index: 10001 !important;
+    z-index: 10001;
     background: #ffffff !important;
-    padding: 64px 16px 20px !important;
+    padding: 60px 14px 18px !important;
     border-bottom: 1px solid #e5e7eb !important;
-    border-radius: 0 0 20px 20px !important;
+    border-radius: 0 0 18px 18px !important;
     box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18) !important;
   }
   body.mobile-menu-open .sidebar,
@@ -489,58 +497,67 @@
     gap: 8px !important;
   }
 
-  /* 5. 본문 영역: 전체 폭 사용 + 상단 버튼 여백 확보 */
-  .main,
-  .main-content,
-  .content,
-  main {
-    width: 100% !important;
-    max-width: 100% !important;
-    min-width: 0 !important;
-    margin-left: 0 !important;
-    padding: 64px 12px 24px !important;
-    overflow-x: hidden !important;
-  }
-
-  /* 6. 통계 카드 & 상단 액션 버튼 2열 그리드 */
+  /* 슬롯추가 / 시작 / 중지 / 연장 / 환불 / 엑셀다운 / 엑셀업로드 2열 */
+  .toolbar,
+  .action-bar,
+  .btn-group,
+  .filter-bar,
+  .search-bar,
   .kpi-strip,
   .stats-row,
   .summary-strip {
     display: grid !important;
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     gap: 8px !important;
+    width: 100% !important;
   }
 
-  .toolbar,
-  .action-bar,
-  .btn-group,
-  .filter-bar {
-    display: grid !important;
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 8px !important;
-  }
-
+  .toolbar button,
+  .action-bar button,
+  .btn-group button,
+  .filter-bar select,
+  .filter-bar input,
+  .search-bar button,
+  .search-bar input,
   button,
   .btn {
+    width: 100% !important;
+    min-height: 44px !important;
+    border-radius: 10px !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
     white-space: nowrap !important;
     writing-mode: horizontal-tb !important;
-    min-height: 40px !important;
-    border-radius: 10px !important;
+    box-sizing: border-box !important;
   }
 
-  /* 7. 하단 테이블: 가로 스크롤로 끝 열까지 편하게 보기 */
+  /* 슬롯칸: 가로 전체 스크롤 + 세로 제한 없음 */
   .table-wrap,
   .table-responsive,
   .table-container {
+    display: block !important;
     width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
     overflow-x: auto !important;
+    overflow-y: visible !important;
     -webkit-overflow-scrolling: touch !important;
   }
 
   table,
   .data-table {
-    min-width: 780px !important;
+    display: table !important;
     width: max-content !important;
+    min-width: 100% !important;
+    border-collapse: collapse !important;
+  }
+
+  table th,
+  table td {
+    white-space: nowrap !important;
+    padding: 10px 12px !important;
+    font-size: 13px !important;
   }
 }
 
