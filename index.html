@@ -2373,5 +2373,45 @@ function addNotice() {
   AUTO_SYNC.timer = setInterval(pullFromCloud, AUTO_SYNC.intervalMs);
 })();
 </script>
+  <button id="mobile-menu-btn" type="button" style="display:none;">☰ 메뉴</button>
+<div id="mobile-brand-title" style="display:none;">애드부스트</div>
+<div id="mobile-menu-backdrop"></div>
+<script>
+  (function () {
+    const btn = document.getElementById('mobile-menu-btn');
+    const backdrop = document.getElementById('mobile-menu-backdrop');
+    const title = document.getElementById('mobile-brand-title');
+    const loginScreen = document.getElementById('login-screen');
+    if (!btn || !backdrop) return;
+
+    const syncMobileUI = () => {
+      const isMobile = window.innerWidth <= 768;
+      const isLoggedIn = !loginScreen || getComputedStyle(loginScreen).display === 'none';
+      if (title) title.style.display = isMobile && isLoggedIn ? 'flex' : 'none';
+      btn.style.display = isMobile && isLoggedIn ? 'inline-flex' : 'none';
+    };
+
+    const toggleMenu = (forceClose) => {
+      const isOpen = forceClose === true
+        ? false
+        : !document.body.classList.contains('mobile-menu-open');
+      document.body.classList.toggle('mobile-menu-open', isOpen);
+      btn.textContent = isOpen ? '✕ 닫기' : '☰ 메뉴';
+    };
+
+    btn.addEventListener('click', () => toggleMenu());
+    backdrop.addEventListener('click', () => toggleMenu(true));
+    document.addEventListener('click', (e) => {
+      if (e.target.closest('.sidebar a, .sidebar button, aside a, aside button')) {
+        toggleMenu(true);
+      }
+    });
+
+    window.addEventListener('resize', syncMobileUI);
+    setInterval(syncMobileUI, 400);
+    syncMobileUI();
+  })();
+</script>
+
 </body>
 </html>
