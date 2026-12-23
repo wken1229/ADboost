@@ -207,10 +207,6 @@
   .btn-dark:hover { background: var(--bg-hover); border-color: var(--border-light); }
   .btn-block { width: 100%; height: 42px; font-size: 14px; }
   .login-error { color: #f08a84; font-size: 12px; margin-bottom: 12px; min-height: 16px; }
-  .login-hint {
-    margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--border);
-    font-size: 11.5px; color: var(--text-muted); line-height: 1.6;
-  }
 
   /* App Layout */
   #app { display: none; height: 100vh; }
@@ -279,7 +275,7 @@
     color: var(--text-primary); font-size: 12.5px; outline: none;
   }
 
-  /* Data Table with Inline Editable Inputs */
+  /* Data Table */
   .table-wrap { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 10px; overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; min-width: 1260px; }
   thead th {
@@ -483,11 +479,7 @@
           <strong id="topbar-title">대시보드</strong>
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <span id="sync-badge" style="padding:3px 9px;border-radius:99px;font-size:11px;font-weight:700;background:#e2e8f0;color:#334155;">로컬 저장 모드</span>
-          <button type="button" class="btn btn-dark" style="height:28px;padding:0 10px;font-size:11.5px;" onclick="exportBackupJSON()">↓ 백업 내보내기</button>
-          <button type="button" class="btn btn-dark" style="height:28px;padding:0 10px;font-size:11.5px;" onclick="document.getElementById('backup-json-input').click()">↑ 백업 가져오기</button>
-          <button type="button" class="btn btn-primary" style="height:28px;padding:0 10px;font-size:11.5px;" onclick="pullFromCloud(true)">↻ 동기화</button>
-          <input type="file" id="backup-json-input" accept=".json" style="display:none" onchange="importBackupJSON(event)" />
+          <span id="sync-badge" style="padding:3px 9px;border-radius:99px;font-size:11px;font-weight:700;background:#e2e8f0;color:#334155;">자동 동기화 대기중</span>
           <div style="font-size:12px;color:var(--text-muted);margin-left:4px;" id="topbar-date"></div>
         </div>
       </header>
@@ -660,7 +652,6 @@ function getTomorrowISO() {
 function calcSlotProgress(slot) {
   const totalDays = diffDaysInclusive(slot.startDate, slot.endDate);
   const today = getTodayISO();
-  // 작업일수는 다음날(startDate)부터 기간 적용
   if (today < slot.startDate) {
     return { totalDays, workDay: 0, remainingDays: totalDays, label: '익일구동 대기 (다음날 적용)' };
   }
@@ -708,9 +699,9 @@ function escapeAttr(val) {
 const STORAGE_KEY = 'boost_platform_v8_reset';
 const LEGACY_KEYS = ['boost_platform_v7_clean', 'boost_platform_v6'];
 const BACKUP_KEY = 'boost_platform_backup_safe';
-const defaultTomorrow = getTomorrowISO();
 
 const defaultState = {
+  updatedAt: 0,
   users: [
     { id: 'wken12', pw: 'wken12', name: '정지섭', company: '애드 부스트 본사', role: 'admin', parentId: null }
   ],
@@ -747,6 +738,7 @@ function normalizeState(parsed) {
   if (!Array.isArray(parsed.dailyLedger)) parsed.dailyLedger = [];
   if (!Array.isArray(parsed.notices)) parsed.notices = JSON.parse(JSON.stringify(defaultState.notices));
   if (typeof parsed.nextNo !== 'number' || !Number.isFinite(parsed.nextNo)) parsed.nextNo = 15314;
+  if (typeof parsed.updatedAt !== 'number' || !Number.isFinite(parsed.updatedAt)) parsed.updatedAt = 0;
   return parsed;
 }
 
@@ -757,7 +749,6 @@ function loadState() {
       const raw = localStorage.getItem(key);
       if (raw) {
         const parsed = normalizeState(JSON.parse(raw));
-        // If loaded from backup/legacy, immediately sync back to primary STORAGE_KEY
         if (key !== STORAGE_KEY) {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
         }
@@ -768,120 +759,143 @@ function loadState() {
   return JSON.parse(JSON.stringify(defaultState));
 }
 
-// ==================== ALL-BROWSER CLOUD SYNC CONFIG ====================
-// 크롬·엣지·사파리·웨일·모바일 등 모든 브라우저 실시간 동기화를 원하면
-// Supabase 프로젝트의 url, anonKey를 입력하고 enabled를 true로 바꾸세요.
-const SYNC_CONFIG = {
+// ==================== INTERNAL AUTO SYNC (NO MANUAL BUTTONS) ====================
+const AUTO_SYNC = {
   enabled: true,
   url: 'https://naudhulimgqxphegukau.supabase.co',
   anonKey: 'sb_publishable_KyViwsQWvsGDs1KmvLOKZQ_gu33uQvB',
-  roomKey: 'adboost_shared_state_v1'
+  roomKey: 'adboost_shared_state_v1',
+  intervalMs: 3000,
+  saveDebounceMs: 150,
+  saving: false,
+  lastHash: '',
+  authBlocked: false,
+  timer: null,
+  saveTimer: null
 };
 
-function updateSyncBadge(text, isOk = false) {
+function getSyncHeaders(extra = {}) {
+  return {
+    'apikey': AUTO_SYNC.anonKey,
+    'Authorization': `Bearer ${AUTO_SYNC.anonKey}`,
+    'Content-Type': 'application/json',
+    ...extra
+  };
+}
+
+function computeStateHash(obj) {
+  try {
+    return JSON.stringify(obj);
+  } catch (e) {
+    return '';
+  }
+}
+
+function isUserTypingInTable() {
+  const active = document.activeElement;
+  return !!(active && active.classList && active.classList.contains('cell-input'));
+}
+
+function updateSyncBadge(text, mode = 'neutral') {
   const b = document.getElementById('sync-badge');
   if (!b) return;
   b.textContent = text;
-  b.style.background = isOk ? '#dcfce7' : '#e2e8f0';
-  b.style.color = isOk ? '#166534' : '#334155';
+  if (mode === 'ok') {
+    b.style.background = '#dcfce7';
+    b.style.color = '#166534';
+  } else if (mode === 'warn') {
+    b.style.background = '#fee2e2';
+    b.style.color = '#991b1b';
+  } else {
+    b.style.background = '#e2e8f0';
+    b.style.color = '#334155';
+  }
 }
 
-let _cloudPushTimer = null;
 function scheduleCloudPush() {
-  if (!SYNC_CONFIG.enabled || !SYNC_CONFIG.url || !SYNC_CONFIG.anonKey) return;
-  clearTimeout(_cloudPushTimer);
-  _cloudPushTimer = setTimeout(() => { pushToCloud(); }, 400);
+  if (!AUTO_SYNC.enabled || !AUTO_SYNC.url || !AUTO_SYNC.anonKey) return;
+  clearTimeout(AUTO_SYNC.saveTimer);
+  AUTO_SYNC.saveTimer = setTimeout(() => {
+    pushToCloud();
+  }, AUTO_SYNC.saveDebounceMs);
 }
 
 async function pushToCloud() {
-  if (!SYNC_CONFIG.enabled || !SYNC_CONFIG.url || !SYNC_CONFIG.anonKey) return;
+  if (!AUTO_SYNC.enabled || !AUTO_SYNC.url || !AUTO_SYNC.anonKey) return;
+  const nextHash = computeStateHash(state);
+  if (AUTO_SYNC.saving) return;
+  AUTO_SYNC.saving = true;
   try {
-    const res = await fetch(`${SYNC_CONFIG.url}/rest/v1/kv_store?on_conflict=key`, {
+    const res = await fetch(`${AUTO_SYNC.url}/rest/v1/kv_store?on_conflict=key`, {
       method: 'POST',
-      headers: {
-        'apikey': SYNC_CONFIG.anonKey,
-        'Authorization': `Bearer ${SYNC_CONFIG.anonKey}`,
-        'Content-Type': 'application/json',
-        'Prefer': 'resolution=merge-duplicates'
-      },
+      headers: getSyncHeaders({ 'Prefer': 'resolution=merge-duplicates,return=minimal' }),
       body: JSON.stringify({
-        key: SYNC_CONFIG.roomKey,
+        key: AUTO_SYNC.roomKey,
         payload: state,
         updated_at: new Date().toISOString()
       })
     });
-    if (res.ok) updateSyncBadge('클라우드 동기화됨', true);
-    else updateSyncBadge('동기화 오류(로컬 저장)');
+    if (res.ok) {
+      AUTO_SYNC.authBlocked = false;
+      AUTO_SYNC.lastHash = nextHash;
+      updateSyncBadge('실시간 동기화됨', 'ok');
+    } else if (res.status === 401 || res.status === 403) {
+      AUTO_SYNC.authBlocked = true;
+      updateSyncBadge('인증(401) 점검 필요', 'warn');
+    } else {
+      updateSyncBadge('동기화 재시도중', 'neutral');
+    }
   } catch (e) {
-    updateSyncBadge('오프라인(로컬 저장)');
+    updateSyncBadge('오프라인(로컬 저장)', 'neutral');
+  } finally {
+    AUTO_SYNC.saving = false;
   }
 }
 
-async function pullFromCloud(notify = false) {
-  if (!SYNC_CONFIG.enabled || !SYNC_CONFIG.url || !SYNC_CONFIG.anonKey) {
-    updateSyncBadge('로컬 저장 모드', false);
-    if (notify) showToast('클라우드 미설정 상태입니다. [백업 내보내기/가져오기]로 브라우저 간 이동하거나 SYNC_CONFIG를 설정하세요.');
+async function pullFromCloud() {
+  if (!AUTO_SYNC.enabled || !AUTO_SYNC.url || !AUTO_SYNC.anonKey) {
+    updateSyncBadge('로컬 저장 모드', 'neutral');
     return;
   }
+  if (AUTO_SYNC.saving || isUserTypingInTable()) return;
   try {
-    const res = await fetch(`${SYNC_CONFIG.url}/rest/v1/kv_store?key=eq.${encodeURIComponent(SYNC_CONFIG.roomKey)}&select=payload`, {
-      headers: {
-        'apikey': SYNC_CONFIG.anonKey,
-        'Authorization': `Bearer ${SYNC_CONFIG.anonKey}`
-      }
+    const endpoint = `${AUTO_SYNC.url}/rest/v1/kv_store?key=eq.${encodeURIComponent(AUTO_SYNC.roomKey)}&select=payload`;
+    const res = await fetch(endpoint, {
+      method: 'GET',
+      headers: getSyncHeaders(),
+      cache: 'no-store'
     });
+    if (res.status === 401 || res.status === 403) {
+      AUTO_SYNC.authBlocked = true;
+      updateSyncBadge('인증(401) 점검 필요', 'warn');
+      return;
+    }
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const rows = await res.json();
     const remote = rows && rows[0] ? rows[0].payload : null;
-    if (remote && (remote.updatedAt || 0) >= (state.updatedAt || 0)) {
-      state = normalizeState(remote);
+    if (!remote) return;
+
+    const normalizedRemote = normalizeState(remote);
+    const remoteHash = computeStateHash(normalizedRemote);
+    const localTs = state.updatedAt || 0;
+    const remoteTs = normalizedRemote.updatedAt || 0;
+
+    if (remoteTs > localTs && remoteHash !== AUTO_SYNC.lastHash) {
+      state = normalizedRemote;
+      AUTO_SYNC.lastHash = remoteHash;
       const serialized = JSON.stringify(state);
       localStorage.setItem(STORAGE_KEY, serialized);
       localStorage.setItem(BACKUP_KEY, serialized);
       idbSaveState(state);
-      if (currentUser) switchView(currentUser);
-      updateSyncBadge('클라우드 동기화됨', true);
-      if (notify) showToast('클라우드에서 최신 데이터를 불러왔습니다.');
-    } else if (notify) {
-      updateSyncBadge('클라우드 동기화됨', true);
-      showToast('이미 최신 상태입니다.');
-    }
-  } catch (e) {
-    updateSyncBadge('오프라인(로컬 저장)');
-    if (notify) showToast('클라우드 불러오기에 실패했습니다.');
-  }
-}
-
-function exportBackupJSON() {
-  try {
-    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json;charset=utf-8' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `adboost-backup-${getTodayISO()}.json`;
-    a.click();
-    showToast('전체 작업 내역을 JSON 백업 파일로 내보냈습니다.');
-  } catch (e) {
-    showToast('백업 내보내기에 실패했습니다.');
-  }
-}
-
-function importBackupJSON(e) {
-  const file = e.target.files && e.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = () => {
-    try {
-      const parsed = JSON.parse(String(reader.result || '{}'));
-      state = normalizeState(parsed);
-      saveState();
       if (currentUser) switchView(currentView);
-      showToast('백업 데이터를 불러와 현재 브라우저에 적용했습니다.');
-    } catch (err) {
-      showToast('올바른 JSON 백업 파일이 아닙니다.');
+    } else {
+      AUTO_SYNC.lastHash = computeStateHash(state);
     }
-  };
-  reader.readAsText(file, 'utf-8');
-  e.target.value = '';
+    AUTO_SYNC.authBlocked = false;
+    updateSyncBadge('실시간 동기화됨', 'ok');
+  } catch (e) {
+    updateSyncBadge(AUTO_SYNC.authBlocked ? '인증(401) 점검 필요' : '오프라인(로컬 저장)', AUTO_SYNC.authBlocked ? 'warn' : 'neutral');
+  }
 }
 
 function saveState() {
@@ -897,7 +911,7 @@ function saveState() {
   }
 }
 
-// IndexedDB 영구 백업 (localStorage가 초기화되더라도 브라우저에 별도 보관)
+// IndexedDB 영구 백업
 const IDB_NAME = 'AdBoostPermanentDB';
 const IDB_STORE = 'appState';
 function openIDB() {
@@ -929,7 +943,6 @@ function idbLoadState() {
   })).catch(() => null);
 }
 
-// 페이지 이탈/새로고침/탭 전환 직전 무조건 강제 저장
 function flushPendingInputs() {
   try {
     const active = document.activeElement;
@@ -943,17 +956,20 @@ window.addEventListener('beforeunload', flushPendingInputs);
 window.addEventListener('pagehide', flushPendingInputs);
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') flushPendingInputs();
+  else if (document.visibilityState === 'visible') pullFromCloud();
 });
+window.addEventListener('focus', () => pullFromCloud());
 
-// 다른 탭에서 변경 시 자동 동기화
 window.addEventListener('storage', (e) => {
   if (e.key === STORAGE_KEY && e.newValue) {
     try {
       state = normalizeState(JSON.parse(e.newValue));
+      AUTO_SYNC.lastHash = computeStateHash(state);
       if (currentUser) switchView(currentView);
     } catch (err) {}
   }
 });
+
 function logSettlementEvent(userId, type, days, count = 1, date = getTodayISO()) {
   if (!Array.isArray(state.dailyLedger)) state.dailyLedger = [];
   state.dailyLedger.push({ date, userId, type, days: Number(days) || 0, count: Number(count) || 1 });
@@ -975,11 +991,6 @@ function getDescendantUserIds(rootId) {
   return result;
 }
 
-// Strict permission rules:
-// - admin (최고 관리자): ALL accounts & ALL slots
-// - distributor (총판): self + accounts strictly created under this distributor
-// - agency (대행사): ONLY self (strictly own account only)
-// - user (직광고주): ONLY self
 function getVisibleUserIds() {
   if (!currentUser) return [];
   if (currentUser.role === 'admin') return state.users.map(u => u.id);
@@ -992,9 +1003,6 @@ function getVisibleUserIds() {
   return [currentUser.id];
 }
 
-// 대행사(agency)가 자기 밑으로 대행사(agency) 권한을 준 계정의 세팅은 절대 수정 불가!
-// 관리자(admin), 총판(distributor)은 자기 권한 범위 내 모든 하위 계정 수정 가능.
-// 직광고주(user)는 본인 것만 수정/관리 가능.
 function canEditSlot(slot) {
   if (!currentUser || !slot) return false;
   if (currentUser.role === 'admin') return true;
@@ -1114,18 +1122,15 @@ function switchView(view) {
   else if (view === 'notices') renderNotices(container);
 }
 
-// ==================== DASHBOARD (Scoped by Role) ====================
+// ==================== DASHBOARD ====================
 function renderDashboard(el) {
   const targetDate = selectedDateFilter || getTodayISO();
-  const allowedIds = getVisibleUserIds();
   const ledger = Array.isArray(state.dailyLedger) ? state.dailyLedger : [];
-  const dateLedger = ledger.filter(e => e.date === targetDate && allowedIds.includes(e.userId));
   const allDateLedger = ledger.filter(e => e.date === targetDate);
 
   const rawAdminNew = allDateLedger.filter(e => e.type === '신규').reduce((a, b) => a + (b.days || 0), 0);
   const adminExt = allDateLedger.filter(e => e.type === '연장').reduce((a, b) => a + (b.days || 0), 0);
   const adminRef = allDateLedger.filter(e => e.type === '환불').reduce((a, b) => a + (b.days || 0), 0);
-  // 환불을 치게 되면 전체 신규 총일수 및 전체 합계 일수에서 마이너스(-)가 아니라 환불친 일수만큼만 차감
   const adminNew = Math.max(0, rawAdminNew - adminRef);
   const adminTotal = Math.max(0, adminNew + adminExt);
   const adminSlotCnt = allDateLedger.filter(e => e.type === '신규').reduce((a, b) => a + (b.count || 0), 0);
@@ -1193,62 +1198,10 @@ function renderDashboard(el) {
         </div>
       </div>
     </div>
-
-    ${currentUser.role === 'admin' ? `
-    <div class="panel">
-      <div class="panel-title">일자별 전체 계정 데이터 현황 (${targetDate} · 총판 / 대행사 / 직광고주)</div>
-      <div class="table-wrap">
-        <table style="min-width:680px;">
-          <thead>
-            <tr>
-              <th>아이디</th>
-              <th>이름 / 업체명</th>
-              <th>권한</th>
-              <th>신규 일수</th>
-              <th>연장 일수</th>
-              <th>환불 일수</th>
-              <th>합계 총 일수</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${state.users.map(u => {
-              const uEntries = allDateLedger.filter(e => e.userId === u.id);
-              const uNewRaw = uEntries.filter(e => e.type === '신규').reduce((a, b) => a + (b.days || 0), 0);
-              const uNewCnt = uEntries.filter(e => e.type === '신규').reduce((a, b) => a + (b.count || 0), 0);
-              const uExt = uEntries.filter(e => e.type === '연장').reduce((a, b) => a + (b.days || 0), 0);
-              const uExtCnt = uEntries.filter(e => e.type === '연장').reduce((a, b) => a + (b.count || 0), 0);
-              const uRef = uEntries.filter(e => e.type === '환불').reduce((a, b) => a + (b.days || 0), 0);
-              const uRefCnt = uEntries.filter(e => e.type === '환불').reduce((a, b) => a + (b.count || 0), 0);
-              const uNew = Math.max(0, uNewRaw - uRef);
-              const uTotal = Math.max(0, uNew + uExt);
-              return `<tr>
-                <td><strong>${u.id}</strong></td>
-                <td>${u.name} / ${u.company}</td>
-                <td><span class="role-badge role-${u.role}">${roleLabel(u.role)}</span></td>
-                <td style="color:var(--status-run);"><strong>${uNew}일</strong> <span style="font-size:11px;color:var(--text-muted);">(${uNewCnt}건)</span></td>
-                <td style="color:var(--status-done);"><strong>${uExt}일</strong> <span style="font-size:11px;color:var(--text-muted);">(${uExtCnt}건)</span></td>
-                <td style="color:var(--status-refund);"><strong>${uRef}일</strong> <span style="font-size:11px;color:var(--text-muted);">(${uRefCnt}건)</span></td>
-                <td><strong style="color:var(--accent);">${uTotal}일</strong></td>
-              </tr>`;
-            }).join('')}
-          </tbody>
-        </table>
-      </div>
-    </div>
-    ` : ''}
-
-    <div class="panel">
-      <div class="panel-title">권한 및 운영 안내</div>
-      <p style="color:var(--text-secondary);line-height:1.7;">
-        • 현재 접속 계정: <strong>${currentUser.id}</strong> (<span class="role-badge role-${currentUser.role}">${roleLabel(currentUser.role)}</span>) — <strong>${scopeDesc}</strong><br/>
-        • 모든 신규 슬롯의 <strong style="color:var(--accent);">시작일은 익일(${getTomorrowISO()})</strong>, 10일 선택 시 종료일은 <strong>${addDaysISO(getTomorrowISO(), 9)}</strong>로 자동 설정됩니다.<br/>
-        • 대시보드와 정산 집계는 상단에서 선택한 날짜(기본: 오늘)에 작업한 내역만 표시되며, 전날이나 다음날 내역은 섞이지 않습니다.
-      </p>
-    </div>
   `;
 }
 
-// ==================== WORKSPACE (Shopping & Coupang Unified Product Labels + 500 Pages) ====================
+// ==================== WORKSPACE ====================
 function buildPaginationButtons(currentPage, totalPages, ws) {
   const maxShown = Math.min(totalPages, 500);
   const pages = new Set([1, currentPage, maxShown]);
@@ -1294,10 +1247,8 @@ function renderWorkspace(el, ws) {
   }).sort((a, b) => b.no - a.no);
 
   const pageSize = state.pageSizes[ws] || 30;
-  // Support up to 500 pages even when sample rows are fewer than 30*500
   const computedPages = Math.max(1, Math.ceil(filtered.length / pageSize));
-  const totalPages = filtered.length > pageSize ? Math.min(500, computedPages) : Math.max(computedPages, filtered.length > 0 ? 1 : 1);
-  if (wsFilter.page > totalPages) wsFilter.page = totalPages;
+  if (wsFilter.page > computedPages) wsFilter.page = computedPages;
   const slice = filtered.slice((wsFilter.page - 1) * pageSize, wsFilter.page * pageSize);
 
   const isPlace = ws === 'place';
@@ -1361,21 +1312,6 @@ function renderWorkspace(el, ws) {
             <th>상품URL</th>
             <th>가격비교URL</th>
           </tr>
-          ` : ws === 'coupang' ? `
-          <tr>
-            <th style="width:36px;"><input type="checkbox" id="chk-all" onchange="toggleAllChecks(this.checked);updateBulkButtonState()" /></th>
-            <th>NO</th>
-            <th>유저</th>
-            <th>상태값</th>
-            <th>키워드</th>
-            <th>썸네일</th>
-            <th>상품명</th>
-            <th>순위</th>
-            <th>작업일</th>
-            <th>남은일</th>
-            <th>시작일</th>
-            <th>종료일</th>
-          </tr>
           ` : `
           <tr>
             <th style="width:36px;"><input type="checkbox" id="chk-all" onchange="toggleAllChecks(this.checked);updateBulkButtonState()" /></th>
@@ -1395,11 +1331,11 @@ function renderWorkspace(el, ws) {
           `}
         </thead>
         <tbody>
-          ${slice.length === 0 ? `<tr><td colspan="${ws === 'coupang' ? 12 : ws === 'shopping' ? 10 : 11}" style="text-align:center;padding:38px;color:var(--text-muted);">조회된 슬롯이 없습니다.</td></tr>` : slice.map(s => {
+          ${slice.length === 0 ? `<tr><td colspan="${ws === 'shopping' ? 12 : 13}" style="text-align:center;padding:38px;color:var(--text-muted);">조회된 슬롯이 없습니다.</td></tr>` : slice.map(s => {
+            const prog = calcSlotProgress(s);
+            const remColor = prog.remainingDays > 0 ? 'var(--status-run)' : 'var(--status-refund)';
+            const dis = canEditSlot(s) ? '' : 'disabled title="하위 대행사 세팅 수정 불가" style="opacity:0.65;cursor:not-allowed;"';
             if (ws === 'shopping') {
-              const prog = calcSlotProgress(s);
-              const remColor = prog.remainingDays > 0 ? 'var(--status-run)' : 'var(--status-refund)';
-              const dis = canEditSlot(s) ? '' : 'disabled title="하위 대행사 세팅 수정 불가" style="opacity:0.65;cursor:not-allowed;"';
               return `
               <tr>
                 <td><input type="checkbox" class="slot-chk" value="${s.no}" onchange="updateBulkButtonState()" /></td>
@@ -1416,37 +1352,6 @@ function renderWorkspace(el, ws) {
                 <td><input type="text" class="cell-input wide" value="${escapeAttr(s.priceCompareUrl)}" placeholder="가격비교URL" ${dis} oninput="updateSlotField(${s.no}, 'priceCompareUrl', this.value, true)" onchange="updateSlotField(${s.no}, 'priceCompareUrl', this.value)" /></td>
               </tr>`;
             }
-            if (ws === 'coupang') {
-              const prog = calcSlotProgress(s);
-              const remColor = prog.remainingDays > 0 ? 'var(--status-run)' : 'var(--status-refund)';
-              const thumbPreview = s.thumbnail ? `<img src="${escapeAttr(s.thumbnail)}" alt="" style="width:30px;height:30px;object-fit:cover;border-radius:4px;border:1px solid var(--border);flex-shrink:0;" onerror="this.style.display='none'" />` : '';
-              return `
-              <tr>
-                <td><input type="checkbox" class="slot-chk" value="${s.no}" onchange="updateBulkButtonState()" /></td>
-                <td>${s.no}</td>
-                <td>${s.userId}</td>
-                <td>
-                  <span class="status-badge ${statusClassMap[s.status] || ''}">${statusIconMap[s.status] || ''} ${s.status}</span>
-                  <span class="type-tag">${s.type || '신규'}</span>
-                </td>
-                <td><input type="text" class="cell-input" value="${escapeAttr(s.keyword)}" placeholder="키워드" ${dis} oninput="updateSlotField(${s.no}, 'keyword', this.value, true)" onchange="updateSlotField(${s.no}, 'keyword', this.value)" /></td>
-                <td>
-                  <div style="display:flex;align-items:center;gap:6px;">
-                    ${thumbPreview}
-                    <input type="text" class="cell-input" style="min-width:110px;" value="${escapeAttr(s.thumbnail)}" placeholder="이미지 URL" onchange="updateSlotField(${s.no}, 'thumbnail', this.value);renderWorkspace(document.getElementById('view-container'),'coupang')" />
-                  </div>
-                </td>
-                <td><input type="text" class="cell-input" value="${escapeAttr(s.title)}" placeholder="상품명 입력" ${dis} oninput="updateSlotField(${s.no}, 'title', this.value, true)" onchange="updateSlotField(${s.no}, 'title', this.value)" /></td>
-                <td><input type="text" class="cell-input narrow" style="min-width:65px;max-width:80px;" value="${escapeAttr(s.rank)}" placeholder="순위" oninput="updateSlotField(${s.no}, 'rank', this.value, true)" onchange="updateSlotField(${s.no}, 'rank', this.value)" /></td>
-                <td style="white-space:nowrap;font-weight:600;color:var(--text-primary);">${prog.totalDays}일</td>
-                <td style="white-space:nowrap;font-weight:700;color:${remColor};" title="${prog.label}">${prog.remainingDays}일</td>
-                <td>${s.startDate}</td>
-                <td>${s.endDate}</td>
-              </tr>`;
-            }
-            const prog = calcSlotProgress(s);
-            const remColor = prog.remainingDays > 0 ? 'var(--status-run)' : 'var(--status-refund)';
-            const dis = canEditSlot(s) ? '' : 'disabled title="하위 대행사 세팅 수정 불가" style="opacity:0.65;cursor:not-allowed;"';
             return `
             <tr>
               <td><input type="checkbox" class="slot-chk" value="${s.no}" onchange="updateBulkButtonState()" /></td>
@@ -1488,7 +1393,6 @@ function renderWorkspace(el, ws) {
   `;
 }
 
-// Inline cell update (auto-save to localStorage)
 function updateSlotField(no, field, value, silent = false) {
   const slot = state.slots.find(s => s.no === no);
   if (!slot) return;
@@ -1514,7 +1418,7 @@ function changePageSize(ws, val) {
   saveState();
   wsFilter.page = 1;
   renderWorkspace(document.getElementById('view-container'), ws);
-  showToast(`${ws === 'place' ? '플레이스' : ws === 'shopping' ? '쇼핑' : '쿠팡'} 표시 개수가 ${val}개로 저장되었습니다.`);
+  showToast(`${ws === 'place' ? '플레이스' : '쇼핑'} 표시 개수가 ${val}개로 저장되었습니다.`);
 }
 function toggleAllChecks(checked) {
   document.querySelectorAll('.slot-chk').forEach(cb => cb.checked = checked);
@@ -1621,19 +1525,12 @@ function bulkAction(action, extendDays = 10) {
   state.slots.forEach(s => {
     if (!nos.includes(s.no)) return;
     if (!canEditSlot(s)) { skipped++; return; }
-    // 한번 환불 처리된 슬롯은 절대 시작, 중지, 연장, 중복환불 불가
     if (s.status === '환불') {
       refundBlocked++;
       return;
     }
-    if (action === 'start') {
-      s.status = '진행';
-      processed++;
-    }
-    if (action === 'stop') {
-      s.status = '중지';
-      processed++;
-    }
+    if (action === 'start') { s.status = '진행'; processed++; }
+    if (action === 'stop') { s.status = '중지'; processed++; }
     if (action === 'extend') {
       s.endDate = addDaysISO(s.endDate, extendDays);
       s.extDays = (s.extDays || 0) + extendDays;
@@ -1645,7 +1542,6 @@ function bulkAction(action, extendDays = 10) {
       const days = diffDaysInclusive(s.startDate, s.endDate);
       s.status = '환불';
       s.refundDays = (s.refundDays || 0) + days;
-      // 전체 신규 총 일수에서도 마이너스(-)가 되지 않게 환불친 일수만큼만 차감
       s.newDays = Math.max(0, (s.newDays || 0) - days);
       logSettlementEvent(s.userId, '환불', days, 1);
       processed++;
@@ -1655,31 +1551,24 @@ function bulkAction(action, extendDays = 10) {
   renderWorkspace(document.getElementById('view-container'), currentView);
   updateBulkButtonState();
   const msgMap = { start: '시작', stop: '중지', extend: `${extendDays}일 연장`, refund: '환불' };
-  let iconMap = { start: '▶️', stop: '⏸️', extend: '📅', refund: '↩️' };
+  const iconMap = { start: '▶️', stop: '⏸️', extend: '📅', refund: '↩️' };
   let msg = `${iconMap[action] || '✅'} ${processed}개 슬롯이 [${msgMap[action]}] 처리되었습니다.`;
   if (refundBlocked > 0) msg += ` (환불 완료 ${refundBlocked}개는 차단됨)`;
   if (skipped > 0) msg += ` (권한 제한 ${skipped}개 제외)`;
   showToast(msg);
 }
 
-// ==================== SLOT ADD MODAL (Workspace-specific Methods) ====================
+// ==================== SLOT ADD MODAL ====================
 function openSlotModal(ws) {
-  const wsTitle = ws === 'place' ? '플레이스 · 일반키워드' : ws === 'shopping' ? '쇼핑 · 상품키워드' : '쿠팡 · 상품키워드';
+  const wsTitle = ws === 'place' ? '플레이스 · 일반키워드' : '쇼핑 · 상품키워드';
   document.getElementById('sm-eyebrow').textContent = wsTitle;
   document.getElementById('sm-title').textContent = ws === 'place' ? '일반키워드 빈 슬롯 추가' : '상품키워드 빈 슬롯 추가';
 
   const methodSel = document.getElementById('sm-method');
   if (ws === 'place') {
-    methodSel.innerHTML = `
-      <option value="트래픽">트래픽</option>
-      <option value="길찾기">길찾기</option>
-    `;
+    methodSel.innerHTML = `<option value="트래픽">트래픽</option><option value="길찾기">길찾기</option>`;
   } else {
-    methodSel.innerHTML = `
-      <option value="유입플">유입플</option>
-      <option value="리워드">리워드</option>
-      <option value="복합플">복합플</option>
-    `;
+    methodSel.innerHTML = `<option value="유입플">유입플</option><option value="리워드">리워드</option><option value="복합플">복합플</option>`;
   }
 
   const userSel = document.getElementById('sm-user');
@@ -1771,7 +1660,6 @@ function triggerExcelUpload() {
   input.value = '';
   input.click();
 }
-
 function handleExcelUpload(e) {
   const file = e.target.files[0];
   if (!file) return;
@@ -1808,7 +1696,6 @@ function handleExcelUpload(e) {
   };
   reader.readAsText(file, 'utf-8');
 }
-
 function downloadSelectedExcel(ws) {
   const selectedNos = getSelectedNos();
   if (!selectedNos.length) {
@@ -1842,8 +1729,8 @@ function downloadSelectedExcel(ws) {
   showToast(`선택한 ${rows.length}개 항목을 엑셀(CSV)로 다운로드했습니다.`);
 }
 
-// ==================== SETTLEMENT (Scoped strictly by Role) ====================
-let settlementViewMode = 'daily'; // 'daily' | 'weekday'
+// ==================== SETTLEMENT ====================
+let settlementViewMode = 'daily';
 let settlementFilterDate = getTodayISO();
 let settlementFilterWeekday = '';
 
@@ -1867,19 +1754,13 @@ function renderSettlement(el) {
   const ledger = Array.isArray(state.dailyLedger) ? state.dailyLedger : [];
   const scopedLedger = ledger.filter(entry => allowedIds.includes(entry.userId));
 
-  // 전체 통합(모든 계정 합산) - 선택한 날짜(기본 오늘)에만 작업한 내역 집계
   const targetLedger = settlementFilterDate ? scopedLedger.filter(e => e.date === settlementFilterDate) : scopedLedger;
   const rawAllNewDays = targetLedger.filter(e => e.type === '신규').reduce((a, b) => a + (b.days || 0), 0);
-  const allNewCnt = targetLedger.filter(e => e.type === '신규').reduce((a, b) => a + (b.count || 0), 0);
   const allExtDays = targetLedger.filter(e => e.type === '연장').reduce((a, b) => a + (b.days || 0), 0);
-  const allExtCnt = targetLedger.filter(e => e.type === '연장').reduce((a, b) => a + (b.count || 0), 0);
   const allRefDays = targetLedger.filter(e => e.type === '환불').reduce((a, b) => a + (b.days || 0), 0);
-  const allRefCnt = targetLedger.filter(e => e.type === '환불').reduce((a, b) => a + (b.count || 0), 0);
-  // 환불을 치면 전체 신규 총 일수와 전체 합계 일수에서 마이너스(-)가 되지 않고 환불친 일수만 차감
   const allNewDays = Math.max(0, rawAllNewDays - allRefDays);
   const allTotal = Math.max(0, allNewDays + allExtDays);
 
-  // 날짜별 누적 집계 (절대 사라지지 않는 영구 기록)
   const dailyMap = {};
   scopedLedger.forEach(item => {
     const dt = item.date;
@@ -1891,7 +1772,6 @@ function renderSettlement(el) {
   let dailyRows = Object.values(dailyMap).sort((a, b) => b.date.localeCompare(a.date));
   if (settlementFilterDate) dailyRows = dailyRows.filter(r => r.date === settlementFilterDate);
 
-  // 요일별 누적 집계
   const weekdaysOrder = ['월', '화', '수', '목', '금', '토', '일'];
   const wdMap = {};
   weekdaysOrder.forEach(w => { wdMap[w] = { weekday: w, newDays: 0, newCnt: 0, extDays: 0, extCnt: 0, refDays: 0, refCnt: 0 }; });
@@ -1905,12 +1785,10 @@ function renderSettlement(el) {
   let wdRows = weekdaysOrder.map(w => wdMap[w]);
   if (settlementFilterWeekday) wdRows = wdRows.filter(r => r.weekday === settlementFilterWeekday);
 
-  // 각자 관리할 수 있는 계정별 정산 현황
   const userRows = state.users.filter(u => allowedIds.includes(u.id)).map(u => {
     const rawScopeIds = (u.role === 'admin') ? state.users.map(x => x.id)
       : (u.role === 'distributor' || u.role === 'agency') ? getDescendantUserIds(u.id)
       : [u.id];
-    // 절대 다른 계정 데이터가 섞이지 않도록 현재 로그인 사용자의 allowedIds와 교집합만 허용
     const scopeIds = rawScopeIds.filter(id => allowedIds.includes(id));
     const uLedger = targetLedger.filter(entry => scopeIds.includes(entry.userId));
     const nList = uLedger.filter(x => x.type === '신규');
@@ -1924,33 +1802,15 @@ function renderSettlement(el) {
     const r = rList.reduce((a, b) => a + (b.days || 0), 0);
     const rCnt = rList.reduce((a, b) => a + (b.count || 0), 0);
     const n = Math.max(0, nRaw - r);
-    return {
-      u, cnt: nCnt,
-      n, nCnt,
-      e, eCnt,
-      r, rCnt,
-      t: Math.max(0, n + e)
-    };
+    return { u, cnt: nCnt, n, nCnt, e, eCnt, r, rCnt, t: Math.max(0, n + e) };
   });
 
   el.innerHTML = `
     <div class="card-grid-4">
-      <div class="panel" style="margin:0;">
-        <div class="kpi-label">${isAdmin ? '전체 신규 일수' : '신규 일수'}</div>
-        <div class="kpi-value" style="color:var(--status-run);">${allNewDays.toLocaleString()}<span class="kpi-unit">일</span></div>
-      </div>
-      <div class="panel" style="margin:0;">
-        <div class="kpi-label">${isAdmin ? '전체 연장 일수' : '연장 일수'}</div>
-        <div class="kpi-value" style="color:var(--status-done);">${allExtDays.toLocaleString()}<span class="kpi-unit">일</span></div>
-      </div>
-      <div class="panel" style="margin:0;">
-        <div class="kpi-label">${isAdmin ? '전체 환불 일수' : '환불 일수'}</div>
-        <div class="kpi-value" style="color:var(--status-refund);">${allRefDays.toLocaleString()}<span class="kpi-unit">일</span></div>
-      </div>
-      <div class="panel" style="margin:0;">
-        <div class="kpi-label">${isAdmin ? '전체 합계 일수' : '합계 일수'}</div>
-        <div class="kpi-value" style="color:var(--accent);">${allTotal.toLocaleString()}<span class="kpi-unit">일</span></div>
-      </div>
+      <div class="panel" style="margin:0;"><div class="kpi-label">${isAdmin ? '전체 신규 일수' : '신규 일수'}</div><div class="kpi-value" style="color:var(--status-run);">${allNewDays.toLocaleString()}<span class="kpi-unit">일</span></div></div>
+      <div class="panel" style="margin:0;"><div class="kpi-label">${isAdmin ? '전체 연장 일수' : '연장 일수'}</div><div class="kpi-value" style="color:var(--status-done);">${allExtDays.toLocaleString()}<span class="kpi-unit">일</span></div></div>
+      <div class="panel" style="margin:0;"><div class="kpi-label">${isAdmin ? '전체 환불 일수' : '환불 일수'}</div><div class="kpi-value" style="color:var(--status-refund);">${allRefDays.toLocaleString()}<span class="kpi-unit">일</span></div></div>
+      <div class="panel" style="margin:0;"><div class="kpi-label">${isAdmin ? '전체 합계 일수' : '합계 일수'}</div><div class="kpi-value" style="color:var(--accent);">${allTotal.toLocaleString()}<span class="kpi-unit">일</span></div></div>
     </div>
 
     <div class="panel">
@@ -1985,20 +1845,22 @@ function renderSettlement(el) {
               ? (dailyRows.length === 0
                 ? `<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--text-muted);">해당 날짜의 정산 기록이 없습니다.</td></tr>`
                 : dailyRows.map(r => {
-                    const netNew = Math.max(0, r.newDays - r.refDays); const tot = Math.max(0, netNew + r.extDays);
+                    const netNew = Math.max(0, r.newDays - r.refDays);
+                    const tot = Math.max(0, netNew + r.extDays);
                     return `<tr>
                       <td><strong>${r.date}</strong> <span style="color:var(--text-muted);">(${r.weekday})</span></td>
-                      <td style="color:var(--status-run);"><strong>${Math.max(0, r.newDays - r.refDays)}일</strong> <span style="font-size:11px;color:var(--text-muted);">(${r.newCnt}건)</span></td>
+                      <td style="color:var(--status-run);"><strong>${netNew}일</strong> <span style="font-size:11px;color:var(--text-muted);">(${r.newCnt}건)</span></td>
                       <td style="color:var(--status-done);"><strong>${r.extDays}일</strong> <span style="font-size:11px;color:var(--text-muted);">(${r.extCnt}건)</span></td>
                       <td style="color:var(--status-refund);"><strong>${r.refDays}일</strong> <span style="font-size:11px;color:var(--text-muted);">(${r.refCnt}건)</span></td>
                       <td><strong style="color:var(--accent);">${tot}일</strong></td>
                     </tr>`;
                   }).join(''))
               : wdRows.map(r => {
-                  const netNew = Math.max(0, r.newDays - r.refDays); const tot = Math.max(0, netNew + r.extDays);
+                  const netNew = Math.max(0, r.newDays - r.refDays);
+                  const tot = Math.max(0, netNew + r.extDays);
                   return `<tr>
                     <td><strong>${r.weekday}요일</strong></td>
-                    <td style="color:var(--status-run);"><strong>${Math.max(0, r.newDays - r.refDays)}일</strong> <span style="font-size:11px;color:var(--text-muted);">(${r.newCnt}건)</span></td>
+                    <td style="color:var(--status-run);"><strong>${netNew}일</strong> <span style="font-size:11px;color:var(--text-muted);">(${r.newCnt}건)</span></td>
                     <td style="color:var(--status-done);"><strong>${r.extDays}일</strong> <span style="font-size:11px;color:var(--text-muted);">(${r.extCnt}건)</span></td>
                     <td style="color:var(--status-refund);"><strong>${r.refDays}일</strong> <span style="font-size:11px;color:var(--text-muted);">(${r.refCnt}건)</span></td>
                     <td><strong style="color:var(--accent);">${tot}일</strong></td>
@@ -2037,7 +1899,7 @@ function renderSettlement(el) {
   `;
 }
 
-// ==================== ACCOUNTS (Strict Role Control & Immediate Login) ====================
+// ==================== ACCOUNTS ====================
 function renderAccounts(el) {
   const allowedIds = getVisibleUserIds();
   const list = state.users.filter(u => allowedIds.includes(u.id));
@@ -2083,12 +1945,8 @@ function renderAccounts(el) {
                       <option value="user" ${u.role==='user'?'selected':''}>직광고주</option>
                     </select>`;
                   }
-                  if (currentUser.role === 'agency' && u.role === 'agency') {
-                    return '<span style="color:var(--status-refund);font-size:11px;">수정 불가</span>';
-                  }
-                  if (currentUser.role === 'agency' && u.role === 'user') {
-                    return '<span style="color:var(--text-muted);font-size:11px;">하위 직광고주</span>';
-                  }
+                  if (currentUser.role === 'agency' && u.role === 'agency') return '<span style="color:var(--status-refund);font-size:11px;">수정 불가</span>';
+                  if (currentUser.role === 'agency' && u.role === 'user') return '<span style="color:var(--text-muted);font-size:11px;">하위 직광고주</span>';
                   return '-';
                 })()}</td>
               </tr>
@@ -2134,19 +1992,9 @@ function openAccountModal(mode = 'sub') {
   } else {
     eyebrowEl.textContent = isAdmin ? '계정 관리' : (currentUser.role === 'distributor' ? '총판 하위 계정 생성' : '대행사 하위 계정 생성');
     titleEl.textContent = '하위 계정 추가';
-    if (isAdmin) {
-      roleSel.innerHTML = `
-        <option value="admin">최고 관리자</option>
-        <option value="distributor">총판</option>
-        <option value="agency">대행사</option>
-        <option value="user">직광고주</option>
-      `;
-    } else {
-      roleSel.innerHTML = `
-        <option value="agency">대행사</option>
-        <option value="user">직광고주</option>
-      `;
-    }
+    roleSel.innerHTML = isAdmin
+      ? `<option value="admin">최고 관리자</option><option value="distributor">총판</option><option value="agency">대행사</option><option value="user">직광고주</option>`
+      : `<option value="agency">대행사</option><option value="user">직광고주</option>`;
     const allowedIds = getVisibleUserIds();
     parentSel.innerHTML = state.users
       .filter(u => allowedIds.includes(u.id) && (u.role === 'admin' || u.role === 'distributor' || u.role === 'agency'))
@@ -2160,11 +2008,9 @@ function openAccountModal(mode = 'sub') {
   document.getElementById('ac-company').value = '';
   document.getElementById('account-modal').classList.add('open');
 }
-
 function closeAccountModal() {
   document.getElementById('account-modal').classList.remove('open');
 }
-
 function submitNewAccount() {
   const id = document.getElementById('ac-id').value.trim();
   const pw = document.getElementById('ac-pw').value.trim();
@@ -2225,8 +2071,7 @@ function addNotice() {
   showToast('공지사항이 등록되었습니다.');
 }
 
-// 페이지 새로고침(F5) 시 로그인 상태 및 마지막 메뉴 자동 복원
-// localStorage가 비어있거나 기본값뿐이면 IndexedDB 백업에서 자동 복구
+// ==================== BOOT ====================
 (function bootApp() {
   const hasLocalData = !!(localStorage.getItem(STORAGE_KEY) || localStorage.getItem(BACKUP_KEY));
   if (!hasLocalData) {
@@ -2238,12 +2083,13 @@ function addNotice() {
       restoreSession();
     });
   } else {
-    // 현재 상태를 IndexedDB에도 최신으로 백업
     idbSaveState(state);
     restoreSession();
   }
-  pullFromCloud(false);
-  setInterval(() => pullFromCloud(false), 15000);
+  AUTO_SYNC.lastHash = computeStateHash(state);
+  pullFromCloud();
+  clearInterval(AUTO_SYNC.timer);
+  AUTO_SYNC.timer = setInterval(pullFromCloud, AUTO_SYNC.intervalMs);
 })();
 </script>
 </body>
