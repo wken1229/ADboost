@@ -594,7 +594,12 @@
     justify-content: center !important;
     flex: 0 0 auto !important;
   }
-  /* 1. 상단 가운데 '애드부스트' 로고 배지 (첫 번째 사진 뭉치 위치) */
+  /* ===== 애드부스트 모바일 레이아웃 ===== */
+  body {
+    background: #fbf7ef !important;
+  }
+
+  /* 1. 상단 가운데 '애드부스트' 배지 */
   #mobile-brand-title {
     display: flex !important;
     align-items: center;
@@ -604,40 +609,40 @@
     left: 50%;
     transform: translateX(-50%);
     z-index: 10002;
-    min-width: 112px;
-    height: 44px;
-    padding: 0 18px;
-    border-radius: 14px;
+    min-width: 120px;
+    height: 46px;
+    padding: 0 20px;
+    border-radius: 16px;
     background: #ffffff;
-    border: 1px solid #e5e7eb;
-    color: #111827;
+    border: 1px solid #f0e8d8;
+    color: #1f1b16;
     font-size: 16px;
     font-weight: 900;
     letter-spacing: -0.02em;
     white-space: nowrap;
-    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.1);
+    box-shadow: 0 8px 20px rgba(31, 27, 22, 0.08);
     pointer-events: none;
   }
 
-  /* 왼쪽 위 작은 메뉴 버튼 */
+  /* 2. 왼쪽 상단 동그란 ☰ / ✕ 버튼 */
   #mobile-menu-btn {
     display: inline-flex !important;
     align-items: center;
     justify-content: center;
     position: fixed;
-    top: 12px;
+    top: 11px;
     left: 12px;
     z-index: 10003;
     width: 44px;
     height: 44px;
     padding: 0;
     border-radius: 999px;
-    border: 1px solid #e5e7eb;
+    border: 1px solid #f0e8d8;
     background: #ffffff;
-    color: #111827;
+    color: #1f1b16;
     font-size: 18px;
     font-weight: 800;
-    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.12);
+    box-shadow: 0 6px 16px rgba(31, 27, 22, 0.1);
     cursor: pointer;
   }
 
@@ -645,14 +650,14 @@
     display: none;
     position: fixed;
     inset: 0;
-    background: rgba(15, 23, 42, 0.35);
+    background: rgba(31, 27, 22, 0.25);
     z-index: 10000;
   }
   body.mobile-menu-open #mobile-menu-backdrop {
     display: block !important;
   }
 
-  /* 2. 메뉴 열었을 때: 상단 2열 카드 목록 (세 번째 사진 스타일) */
+  /* 3. 메뉴 열었을 때: 상단에서 내려오는 2열 알약 메뉴 카드 */
   .sidebar,
   aside {
     display: none !important;
@@ -667,10 +672,11 @@
     max-height: 82vh !important;
     overflow-y: auto !important;
     z-index: 10001 !important;
-    background: #ffffff !important;
+    background: #fffdf9 !important;
     padding: 72px 14px 20px !important;
-    border-radius: 0 0 22px 22px !important;
-    box-shadow: 0 14px 34px rgba(15, 23, 42, 0.18) !important;
+    border-radius: 0 0 24px 24px !important;
+    border-bottom: 1px solid #f0e8d8 !important;
+    box-shadow: 0 16px 36px rgba(31, 27, 22, 0.16) !important;
     transform: none !important;
   }
   body.mobile-menu-open .sidebar,
@@ -685,14 +691,20 @@
   body.mobile-menu-open aside button {
     width: 100% !important;
     min-height: 48px !important;
+    padding: 0 12px !important;
     border-radius: 999px !important;
-    border: 1px solid #e5e7eb !important;
+    border: 1px solid #ece5d8 !important;
     background: #ffffff !important;
-    justify-content: center !important;
+    color: #1f1b16 !important;
+    font-size: 14px !important;
     font-weight: 700 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    box-shadow: 0 2px 8px rgba(31, 27, 22, 0.04) !important;
   }
 
-  /* 3. 본문 & 액션 버튼(슬롯추가, 시작, 중지, 연장, 환불, 엑셀다운, 엑셀업로드) 2열 */
+  /* 4. 본문 여백 & 카드 톤 */
   .main,
   .main-content,
   .content,
@@ -701,12 +713,30 @@
     max-width: 100% !important;
     min-width: 0 !important;
     margin-left: 0 !important;
-    padding: 68px 12px 28px !important;
+    padding: 70px 12px 28px !important;
+    background: #fbf7ef !important;
   }
 
+  /* 5. 통계 카드 (전체/진행/대기/중지/환불/만료/환불일수) 2열 */
   .kpi-strip,
   .stats-row,
-  .summary-strip,
+  .summary-strip {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+    width: 100% !important;
+  }
+  .kpi-strip > *,
+  .stats-row > *,
+  .summary-strip > * {
+    border-radius: 18px !important;
+    background: #ffffff !important;
+    border: 1px solid #f0e8d8 !important;
+    box-shadow: 0 4px 12px rgba(31, 27, 22, 0.04) !important;
+    padding: 14px !important;
+  }
+
+  /* 6. 슬롯추가/시작/중지/연장/환불/엑셀다운/엑셀업로드 & 필터 2열 */
   .toolbar,
   .action-bar,
   .btn-group,
@@ -733,6 +763,7 @@
     font-size: 14px !important;
     font-weight: 800 !important;
     white-space: nowrap !important;
+    box-shadow: 0 3px 10px rgba(31, 27, 22, 0.06) !important;
   }
 
 }
