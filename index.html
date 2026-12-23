@@ -397,6 +397,80 @@
     .modal-grid-4 { grid-template-columns: 1fr 1fr; }
     .modal-grid-2 { grid-template-columns: 1fr; }
   }
+  @media (max-width: 768px) {
+  #login-screen {
+    display: flex !important;
+    flex-direction: column-reverse !important;
+    gap: 12px !important;
+    padding: 12px !important;
+  }
+
+  .login-visual-left,
+  .login-visual-left * {
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .app-shell,
+  .app-layout,
+  .dashboard-layout,
+  .layout {
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .sidebar,
+  aside {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    position: static !important;
+    height: auto !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    padding: 8px 10px !important;
+    border-right: none !important;
+    border-bottom: 1px solid #e5e7eb !important;
+  }
+
+  .main,
+  .main-content,
+  .content,
+  main {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    margin-left: 0 !important;
+    padding: 12px !important;
+    overflow-x: auto !important;
+  }
+
+  .main *,
+  .main-content *,
+  .content *,
+  main * {
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  header,
+  .topbar,
+  .page-header {
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+    height: auto !important;
+  }
+
+  button,
+  .btn {
+    white-space: nowrap !important;
+    writing-mode: horizontal-tb !important;
+  }
+}
+
 </style>
 </head>
 <body>
