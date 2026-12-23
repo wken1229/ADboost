@@ -398,7 +398,8 @@
     .modal-grid-2 { grid-template-columns: 1fr; }
   }
   @media (max-width: 768px) {
-  #login-screen {
+  /* 1. 로그인 화면은 원래 숨김/표시 상태 존중 (같이 뜨지 않게) */
+  #login-screen:not([style*="display: none"]):not(.hidden) {
     display: flex !important;
     flex-direction: column-reverse !important;
     gap: 12px !important;
@@ -411,6 +412,7 @@
     box-sizing: border-box !important;
   }
 
+  /* 2. 로그인 후 메인 레이아웃 */
   .app-shell,
   .app-layout,
   .dashboard-layout,
@@ -445,7 +447,7 @@
     min-width: 0 !important;
     margin-left: 0 !important;
     padding: 12px !important;
-    overflow-x: auto !important;
+    overflow-x: hidden !important;
   }
 
   .main *,
@@ -454,6 +456,16 @@
   main * {
     max-width: 100% !important;
     box-sizing: border-box !important;
+  }
+
+  /* 3. 통계 카드 가로 잘림 방지 (2열/자동 줄바꿈) */
+  .kpi-strip,
+  .stats-row,
+  .summary-strip {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    overflow-x: visible !important;
   }
 
   header,
