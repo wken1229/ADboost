@@ -397,8 +397,14 @@
     .modal-grid-4 { grid-template-columns: 1fr 1fr; }
     .modal-grid-2 { grid-template-columns: 1fr; }
   }
-  @media (max-width: 768px) {
-  /* 1. 로그인 화면은 원래 숨김/표시 상태 존중 (같이 뜨지 않게) /
+ /* PC에서는 모바일 메뉴 버튼 숨김 */
+#mobile-menu-btn,
+#mobile-menu-backdrop {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  /* 1. 로그인 화면은 원래 숨김/표시 상태 유지 /
   #login-screen:not([style="display: none"]):not(.hidden) {
     display: flex !important;
     flex-direction: column-reverse !important;
@@ -412,32 +418,78 @@
     box-sizing: border-box !important;
   }
 
-  /* 2. 로그인 후 메인 레이아웃 */
+  /* 2. 전체 틀: 1단(전체 폭)으로 넓게 사용 */
   .app-shell,
   .app-layout,
   .dashboard-layout,
   .layout {
-    display: flex !important;
-    flex-direction: column !important;
+    display: block !important;
     width: 100% !important;
     min-width: 0 !important;
+    overflow-x: hidden !important;
   }
 
+  /* 3. 우측 상단 햄버거(☰) 버튼 */
+  #mobile-menu-btn {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    position: fixed;
+    top: 12px;
+    right: 12px;
+    z-index: 10002;
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    border: 1px solid #e5e7eb;
+    background: #ffffff;
+    color: #111827;
+    font-size: 20px;
+    font-weight: 700;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
+    cursor: pointer;
+  }
+
+  /* 메뉴 열렸을 때 뒤쪽 어두운 배경 */
+  #mobile-menu-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.35);
+    z-index: 10000;
+  }
+  body.mobile-menu-open #mobile-menu-backdrop {
+    display: block !important;
+  }
+
+  /* 4. 사이드바: 평소엔 숨기고, ☰ 누르면 상단 2열 드롭다운으로 표시 */
   .sidebar,
   aside {
+    display: none !important;
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
     width: 100% !important;
     max-width: 100% !important;
-    min-width: 0 !important;
-    position: static !important;
     height: auto !important;
-    display: flex !important;
-    flex-wrap: wrap !important;
-    gap: 6px !important;
-    padding: 8px 10px !important;
-    border-right: none !important;
+    max-height: 85vh !important;
+    overflow-y: auto !important;
+    z-index: 10001 !important;
+    background: #ffffff !important;
+    padding: 64px 16px 20px !important;
     border-bottom: 1px solid #e5e7eb !important;
+    border-radius: 0 0 20px 20px !important;
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18) !important;
+  }
+  body.mobile-menu-open .sidebar,
+  body.mobile-menu-open aside {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
   }
 
+  /* 5. 본문 영역: 전체 폭 사용 + 상단 버튼 여백 확보 */
   .main,
   .main-content,
   .content,
@@ -446,42 +498,52 @@
     max-width: 100% !important;
     min-width: 0 !important;
     margin-left: 0 !important;
-    padding: 12px !important;
+    padding: 64px 12px 24px !important;
     overflow-x: hidden !important;
   }
 
-  .main *,
-  .main-content *,
-  .content *,
-  main * {
-    max-width: 100% !important;
-    box-sizing: border-box !important;
-  }
-
-  /* 3. 통계 카드 가로 잘림 방지 (2열/자동 줄바꿈) */
+  /* 6. 통계 카드 & 상단 액션 버튼 2열 그리드 */
   .kpi-strip,
   .stats-row,
   .summary-strip {
     display: grid !important;
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     gap: 8px !important;
-    overflow-x: visible !important;
   }
 
-  header,
-  .topbar,
-  .page-header {
-    flex-wrap: wrap !important;
+  .toolbar,
+  .action-bar,
+  .btn-group,
+  .filter-bar {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     gap: 8px !important;
-    height: auto !important;
   }
 
   button,
   .btn {
     white-space: nowrap !important;
     writing-mode: horizontal-tb !important;
+    min-height: 40px !important;
+    border-radius: 10px !important;
+  }
+
+  /* 7. 하단 테이블: 가로 스크롤로 끝 열까지 편하게 보기 */
+  .table-wrap,
+  .table-responsive,
+  .table-container {
+    width: 100% !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+
+  table,
+  .data-table {
+    min-width: 780px !important;
+    width: max-content !important;
   }
 }
+
 
 
 </style>
