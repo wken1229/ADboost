@@ -1525,30 +1525,39 @@ function renderSettlement(el) {
   const isAdmin = currentUser.role === 'admin';
   const ledger = (state.dailyLedger || []).filter(entry => allowedIds.includes(entry.userId));
   const visibleSlots = (state.slots || []).filter(s => allowedIds.includes(s.userId));
-  const refundedSlotNos = new Set(visibleSlots.filter(s => s.status === '환불').map(s => Number(s.no)));
-  const isRefundedEntry = (e) => e && e.slotNo !== null && e.slotNo !== undefined && refundedSlotNos.has(Number(e.slotNo));
 
-  // 날짜 필터가 없을 때는 슬롯 실제 일수 합계와 정산 원장 중 누락 없는 값으로 동기화
-  // 환불된 슬롯의 연장·신규 기록은 전체 연장 일수 및 전체 합계 일수에서 완전히 제외
-  const targetLedger = settlementFilterDate ? ledger.filter(e => e.date === settlementFilterDate) : ledger;
+  const inferEntryWs = (entry) => {
+    if (entry && (entry.workspace === 'place' || entry.workspace === 'shopping')) return entry.workspace;
+    if (entry && entry.slotNo !== null && entry.slotNo !== undefined) {
+      const found = (state.slots || []).find(s => Number(s.no) === Number(entry.slotNo));
+      if (found && (found.workspace === 'place' || found.workspace === 'shopping')) return found.workspace;
+    }
+    return 'place';
+  };
 
-  // 전체 신규 일수: 처음 슬롯을 열었을 때 발생한 누적 신규 일수 (환불해도 절대 차감되지 않음)
-  // 전체 연장 일수: 누적 연장 일수
-  // 전체 환불 일수: 누적 환불 일수
-  // 전체 합계 일수: 신규 + 연장 - 환불 (0 미만 방지)
+  // 날짜 필터가 적용된 원장
+  const dateFilteredLedger = settlementFilterDate ? ledger.filter(e => e.date === settlementFilterDate) : ledger;
+  // 선택된 채널(전체/플레이스/쇼핑)에 따라 상단 전체 신규/연장/환불/합계 일수 필터링
+  const channelFilterFn = (ws) => settlementAccountChannel === 'all' || ws === settlementAccountChannel;
+  const targetLedger = dateFilteredLedger.filter(e => channelFilterFn(inferEntryWs(e)));
+  const channelSlots = visibleSlots.filter(s => channelFilterFn(s.workspace || 'place'));
+
+  // 전체 신규 일수 / 전체 연장 일수 / 전체 환불 일수 / 전체 합계 일수
   let allNewDays = targetLedger.filter(e => e.type === '신규').reduce((a, b) => a + (Number(b.days) || 0), 0);
   let allExtDays = targetLedger.filter(e => e.type === '연장').reduce((a, b) => a + (Number(b.days) || 0), 0);
   let allRefDays = targetLedger.filter(e => e.type === '환불').reduce((a, b) => a + (Number(b.days) || 0), 0);
 
-  if (!settlementFilterDate && visibleSlots.length > 0) {
-    const slotNewSum = visibleSlots.reduce((a, s) => a + (Number(s.newDays) || diffDaysInclusive(s.startDate, s.endDate)), 0);
-    const slotExtSum = visibleSlots.reduce((a, s) => a + (Number(s.extDays) || 0), 0);
-    const slotRefSum = visibleSlots.reduce((a, s) => a + (Number(s.refundDays) || 0), 0);
+  if (!settlementFilterDate && channelSlots.length > 0) {
+    const slotNewSum = channelSlots.reduce((a, s) => a + (Number(s.newDays) || diffDaysInclusive(s.startDate, s.endDate)), 0);
+    const slotExtSum = channelSlots.reduce((a, s) => a + (Number(s.extDays) || 0), 0);
+    const slotRefSum = channelSlots.reduce((a, s) => a + (Number(s.refundDays) || 0), 0);
     allNewDays = Math.max(allNewDays, slotNewSum);
     allExtDays = Math.max(allExtDays, slotExtSum);
     allRefDays = Math.max(allRefDays, slotRefSum);
   }
   const allTotal = Math.max(0, allNewDays + allExtDays - allRefDays);
+
+  const channelLabel = settlementAccountChannel === 'place' ? '플레이스 ' : settlementAccountChannel === 'shopping' ? '쇼핑 ' : '';
 
   const dailyMap = {};
   ledger.forEach(item => {
@@ -1575,17 +1584,8 @@ function renderSettlement(el) {
   let wdRows = weekdaysOrder.map(w => wdMap[w]);
   if (settlementFilterWeekday) wdRows = wdRows.filter(r => r.weekday === settlementFilterWeekday);
 
-  const inferEntryWs = (entry) => {
-    if (entry && (entry.workspace === 'place' || entry.workspace === 'shopping')) return entry.workspace;
-    if (entry && entry.slotNo !== null && entry.slotNo !== undefined) {
-      const found = (state.slots || []).find(s => Number(s.no) === Number(entry.slotNo));
-      if (found && (found.workspace === 'place' || found.workspace === 'shopping')) return found.workspace;
-    }
-    return 'place';
-  };
-
   const calcChannelMetrics = (userId, channel) => {
-    const uLedger = targetLedger.filter(entry => entry.userId === userId && (channel === 'all' || inferEntryWs(entry) === channel));
+    const uLedger = dateFilteredLedger.filter(entry => entry.userId === userId && (channel === 'all' || inferEntryWs(entry) === channel));
     const n = uLedger.filter(x => x.type === '신규').reduce((a, b) => a + (Number(b.days) || 0), 0);
     const nCnt = uLedger.filter(x => x.type === '신규').reduce((a, b) => a + (Number(b.count) || 0), 0);
     const e = uLedger.filter(x => x.type === '연장').reduce((a, b) => a + (Number(b.days) || 0), 0);
@@ -1602,10 +1602,10 @@ function renderSettlement(el) {
 
   el.innerHTML = `
     <div class="card-grid-4">
-      <div class="panel" style="margin:0;"><div class="kpi-label">${isAdmin ? '전체 신규 일수' : '신규 일수'}</div><div class="kpi-value" style="color:var(--status-run);">${allNewDays.toLocaleString()}<span class="kpi-unit">일</span></div></div>
-      <div class="panel" style="margin:0;"><div class="kpi-label">${isAdmin ? '전체 연장 일수' : '연장 일수'}</div><div class="kpi-value" style="color:var(--status-done);">${allExtDays.toLocaleString()}<span class="kpi-unit">일</span></div></div>
-      <div class="panel" style="margin:0;"><div class="kpi-label">${isAdmin ? '전체 환불 일수' : '환불 일수'}</div><div class="kpi-value" style="color:var(--status-refund);">${allRefDays.toLocaleString()}<span class="kpi-unit">일</span></div></div>
-      <div class="panel" style="margin:0;"><div class="kpi-label">${isAdmin ? '전체 합계 일수' : '합계 일수'}</div><div class="kpi-value" style="color:var(--accent);">${allTotal.toLocaleString()}<span class="kpi-unit">일</span></div></div>
+      <div class="panel" style="margin:0;"><div class="kpi-label">${isAdmin ? `전체 ${channelLabel}신규 일수` : `${channelLabel}신규 일수`}</div><div class="kpi-value" style="color:var(--status-run);">${allNewDays.toLocaleString()}<span class="kpi-unit">일</span></div></div>
+      <div class="panel" style="margin:0;"><div class="kpi-label">${isAdmin ? `전체 ${channelLabel}연장 일수` : `${channelLabel}연장 일수`}</div><div class="kpi-value" style="color:var(--status-done);">${allExtDays.toLocaleString()}<span class="kpi-unit">일</span></div></div>
+      <div class="panel" style="margin:0;"><div class="kpi-label">${isAdmin ? `전체 ${channelLabel}환불 일수` : `${channelLabel}환불 일수`}</div><div class="kpi-value" style="color:var(--status-refund);">${allRefDays.toLocaleString()}<span class="kpi-unit">일</span></div></div>
+      <div class="panel" style="margin:0;"><div class="kpi-label">${isAdmin ? `전체 ${channelLabel}합계 일수` : `${channelLabel}합계 일수`}</div><div class="kpi-value" style="color:var(--accent);">${allTotal.toLocaleString()}<span class="kpi-unit">일</span></div></div>
     </div>
 
     <div class="panel">
