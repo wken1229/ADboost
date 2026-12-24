@@ -823,8 +823,8 @@ async function pushToCloud() {
   if (!AUTO_SYNC.enabled || AUTO_SYNC.saving) return;
   // 캐시/쿠키/저장소 삭제 직후 빈 로컬 상태가 서버 데이터를 절대 덮어쓰지 못하도록 이중 차단
   if (!AUTO_SYNC.hydratedFromCloud) {
-    console.warn('Cloud hydration not finished yet; skipping push to protect server data.');
-    return;
+    await pullFromCloud();
+    if (!AUTO_SYNC.hydratedFromCloud) return;
   }
   const nextHash = computeStateHash(state);
   AUTO_SYNC.saving = true;
@@ -1440,18 +1440,23 @@ function handleExcelUpload(e) {
     const lines = ev.target.result.split(/\r?\n/).filter(l => l.trim());
     let added = 0;
     const tomorrow = getTomorrowISO();
+    const createdToday = getTodayISO();
     for (let i = 1; i < lines.length; i++) {
       const cols = lines[i].split(',').map(c => c.replace(/^"|"$/g, '').trim());
       if (cols.length < 2) continue;
+      const newNo = state.nextNo++;
+      const startDate = cols[4] || tomorrow;
+      const endDate = cols[5] || addDaysISO(tomorrow, 9);
+      const days = diffDaysInclusive(startDate, endDate);
       state.slots.push({
-        no: state.nextNo++, workspace: currentView, userId: currentUser.id, status: '대기', type: '신규',
-        startDate: cols[4] || tomorrow, endDate: cols[5] || addDaysISO(tomorrow, 9),
+        no: newNo, workspace: currentView, userId: currentUser.id, status: '대기', type: '신규',
+        createdDate: createdToday, startDate, endDate,
         title: cols[6] || '', url: cols[7] || '', refNo: cols[8] || '', keyword: cols[9] || '',
-        inflowKeyword: cols[10] || '', method: cols[11] || '트래픽', newDays: 10, extDays: 0, refundDays: 0, memo: '엑셀 업로드'
+        inflowKeyword: cols[10] || '', method: cols[11] || '트래픽', newDays: days, extDays: 0, refundDays: 0, memo: '엑셀 업로드'
       });
+      logSettlementEvent(currentUser.id, '신규', days, 1, createdToday, newNo);
       added++;
     }
-    logSettlementEvent(currentUser.id, '신규', added * 10, added);
     saveState();
     renderWorkspace(document.getElementById('view-container'), currentView);
     showToast(`${added}건 업로드 완료`);
@@ -1492,28 +1497,31 @@ function renderSettlement(el) {
   // 환불된 슬롯의 연장·신규 기록은 전체 연장 일수 및 전체 합계 일수에서 완전히 제외
   const targetLedger = settlementFilterDate ? ledger.filter(e => e.date === settlementFilterDate) : ledger;
 
-  let allNewDays = targetLedger.filter(e => e.type === '신규' && !isRefundedEntry(e)).reduce((a, b) => a + (Number(b.days) || 0), 0);
-  let allExtDays = targetLedger.filter(e => e.type === '연장' && !isRefundedEntry(e)).reduce((a, b) => a + (Number(b.days) || 0), 0);
+  // 전체 신규 일수: 처음 슬롯을 열었을 때 발생한 누적 신규 일수 (환불해도 절대 차감되지 않음)
+  // 전체 연장 일수: 누적 연장 일수
+  // 전체 환불 일수: 누적 환불 일수
+  // 전체 합계 일수: 신규 + 연장 - 환불 (0 미만 방지)
+  let allNewDays = targetLedger.filter(e => e.type === '신규').reduce((a, b) => a + (Number(b.days) || 0), 0);
+  let allExtDays = targetLedger.filter(e => e.type === '연장').reduce((a, b) => a + (Number(b.days) || 0), 0);
   let allRefDays = targetLedger.filter(e => e.type === '환불').reduce((a, b) => a + (Number(b.days) || 0), 0);
 
   if (!settlementFilterDate && visibleSlots.length > 0) {
-    const activeSlots = visibleSlots.filter(s => s.status !== '환불');
-    const slotNewSum = activeSlots.reduce((a, s) => a + (Number(s.newDays) || diffDaysInclusive(s.startDate, s.endDate)), 0);
-    const slotExtSum = activeSlots.reduce((a, s) => a + (Number(s.extDays) || 0), 0);
+    const slotNewSum = visibleSlots.reduce((a, s) => a + (Number(s.newDays) || diffDaysInclusive(s.startDate, s.endDate)), 0);
+    const slotExtSum = visibleSlots.reduce((a, s) => a + (Number(s.extDays) || 0), 0);
     const slotRefSum = visibleSlots.reduce((a, s) => a + (Number(s.refundDays) || 0), 0);
     allNewDays = Math.max(allNewDays, slotNewSum);
     allExtDays = Math.max(allExtDays, slotExtSum);
     allRefDays = Math.max(allRefDays, slotRefSum);
   }
-  const allTotal = Math.max(0, allNewDays + allExtDays);
+  const allTotal = Math.max(0, allNewDays + allExtDays - allRefDays);
 
   const dailyMap = {};
   ledger.forEach(item => {
     const dt = item.date;
     if (!dailyMap[dt]) dailyMap[dt] = { date: dt, weekday: getWeekdayLabel(dt), newDays: 0, extDays: 0, refDays: 0 };
-    if (item.type === '신규') dailyMap[dt].newDays += item.days;
-    if (item.type === '연장') dailyMap[dt].extDays += item.days;
-    if (item.type === '환불') dailyMap[dt].refDays += item.days;
+    if (item.type === '신규') dailyMap[dt].newDays += Number(item.days) || 0;
+    if (item.type === '연장') dailyMap[dt].extDays += Number(item.days) || 0;
+    if (item.type === '환불') dailyMap[dt].refDays += Number(item.days) || 0;
   });
   let dailyRows = Object.values(dailyMap).sort((a, b) => b.date.localeCompare(a.date));
   if (settlementFilterDate) dailyRows = dailyRows.filter(r => r.date === settlementFilterDate);
@@ -1524,9 +1532,9 @@ function renderSettlement(el) {
   ledger.forEach(item => {
     const w = getWeekdayLabel(item.date);
     if (wdMap[w]) {
-      if (item.type === '신규') wdMap[w].newDays += item.days;
-      if (item.type === '연장') wdMap[w].extDays += item.days;
-      if (item.type === '환불') wdMap[w].refDays += item.days;
+      if (item.type === '신규') wdMap[w].newDays += Number(item.days) || 0;
+      if (item.type === '연장') wdMap[w].extDays += Number(item.days) || 0;
+      if (item.type === '환불') wdMap[w].refDays += Number(item.days) || 0;
     }
   });
   let wdRows = weekdaysOrder.map(w => wdMap[w]);
@@ -1534,11 +1542,11 @@ function renderSettlement(el) {
 
   const userRows = state.users.filter(u => allowedIds.includes(u.id)).map(u => {
     const uLedger = targetLedger.filter(entry => entry.userId === u.id);
-    const n = uLedger.filter(x => x.type === '신규' && !isRefundedEntry(x)).reduce((a, b) => a + (b.days || 0), 0);
-    const nCnt = uLedger.filter(x => x.type === '신규' && !isRefundedEntry(x)).reduce((a, b) => a + (b.count || 0), 0);
-    const e = uLedger.filter(x => x.type === '연장' && !isRefundedEntry(x)).reduce((a, b) => a + (b.days || 0), 0);
-    const r = uLedger.filter(x => x.type === '환불').reduce((a, b) => a + (b.days || 0), 0);
-    return { u, cnt: nCnt, n, e, r, t: Math.max(0, n + e) };
+    const n = uLedger.filter(x => x.type === '신규').reduce((a, b) => a + (Number(b.days) || 0), 0);
+    const nCnt = uLedger.filter(x => x.type === '신규').reduce((a, b) => a + (Number(b.count) || 0), 0);
+    const e = uLedger.filter(x => x.type === '연장').reduce((a, b) => a + (Number(b.days) || 0), 0);
+    const r = uLedger.filter(x => x.type === '환불').reduce((a, b) => a + (Number(b.days) || 0), 0);
+    return { u, cnt: nCnt, n, e, r, t: Math.max(0, n + e - r) };
   });
 
   el.innerHTML = `
