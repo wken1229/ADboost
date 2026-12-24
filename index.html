@@ -50,6 +50,7 @@
   ::-webkit-scrollbar-thumb { background: var(--border-light); border-radius: 4px; }
   ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
 
+  /* Login Screen */
   #login-screen {
     min-height: 100vh;
     display: flex;
@@ -160,10 +161,19 @@
     0% { transform: rotate(-14deg) translateX(-1px); }
     100% { transform: rotate(-6deg) translateX(1px); }
   }
-  .login-card { position: relative; z-index: 2; flex-shrink: 0; width: 100%; max-width: 400px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 36px 32px; box-shadow: 0 18px 45px rgba(15, 23, 42, 0.12); }
+  .login-card { position: relative; z-index: 2; flex-shrink: 0; }
   @media (max-width: 960px) {
     #login-screen { flex-direction: column; padding: 24px; gap: 24px; }
     .login-visual-left { width: 100%; min-height: 280px; }
+  }
+  .login-card {
+    width: 100%;
+    max-width: 400px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 36px 32px;
+    box-shadow: 0 18px 45px rgba(15, 23, 42, 0.12);
   }
   .login-logo { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
   .login-logo-badge {
@@ -198,6 +208,7 @@
   .btn-block { width: 100%; height: 42px; font-size: 14px; }
   .login-error { color: #f08a84; font-size: 12px; margin-bottom: 12px; min-height: 16px; }
 
+  /* App Layout */
   #app { display: none; height: 100vh; }
   .layout { display: flex; height: 100vh; overflow: hidden; }
   .sidebar {
@@ -227,6 +238,7 @@
   .user-chip-name { font-weight: 600; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .user-chip-role { font-size: 11px; color: var(--accent); }
 
+  /* Main */
   .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: var(--bg-base); }
   .topbar {
     height: 54px; min-height: 54px; border-bottom: 1px solid var(--border);
@@ -237,6 +249,7 @@
   .breadcrumb strong { color: var(--text-primary); font-size: 16px; font-weight: 700; }
   .content { flex: 1; overflow-y: auto; padding: 18px 22px 28px; }
 
+  /* KPI Strip */
   .kpi-strip {
     display: grid; grid-template-columns: repeat(7, minmax(110px, 1fr));
     gap: 1px; background: var(--border); border: 1px solid var(--border);
@@ -247,6 +260,7 @@
   .kpi-value { font-size: 24px; font-weight: 700; color: var(--text-primary); letter-spacing: -0.5px; }
   .kpi-unit { font-size: 12px; font-weight: 400; color: var(--text-muted); margin-left: 3px; }
 
+  /* Toolbar */
   .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
   .toolbar-left, .toolbar-right { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .search-input {
@@ -261,6 +275,7 @@
     color: var(--text-primary); font-size: 12.5px; outline: none;
   }
 
+  /* Data Table */
   .table-wrap { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 10px; overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; min-width: 1260px; }
   thead th {
@@ -275,12 +290,21 @@
   tbody tr:hover { background: var(--bg-hover); }
   tbody tr:last-child td { border-bottom: none; }
   .cell-input {
-    width: 100%; min-width: 110px; height: 30px; padding: 0 8px;
-    background: var(--bg-input); border: 1px solid var(--border);
-    border-radius: 5px; color: var(--text-primary); font-size: 12px;
-    font-family: inherit; outline: none;
+    width: 100%;
+    min-width: 110px;
+    height: 30px;
+    padding: 0 8px;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    color: var(--text-primary);
+    font-size: 12px;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.15s, background 0.15s;
   }
   .cell-input:focus { border-color: var(--accent); background: #ffffff; }
+  .cell-input::placeholder { color: var(--text-muted); font-size: 11.5px; }
   .cell-input.wide { min-width: 210px; }
   .cell-input.narrow { min-width: 90px; max-width: 110px; }
 
@@ -312,8 +336,10 @@
     background: #f8fafc; border: 1px solid var(--border);
     color: var(--text-secondary); cursor: pointer; font-size: 10.5px; font-family: inherit;
   }
+  .mini-size-btn:hover { border-color: var(--accent); color: var(--text-primary); }
   .mini-size-btn.active { background: var(--accent-bg); border-color: var(--accent); color: var(--accent); font-weight: 700; }
 
+  /* Modal */
   .modal-backdrop {
     display: none; position: fixed; inset: 0;
     background: rgba(10, 8, 7, 0.72); backdrop-filter: blur(4px);
@@ -329,6 +355,7 @@
   .modal-eyebrow { font-size: 11.5px; color: var(--accent); margin-bottom: 4px; font-weight: 600; }
   .modal-title { font-size: 18px; font-weight: 700; color: var(--text-primary); }
   .modal-close { background: transparent; border: none; color: var(--text-secondary); font-size: 20px; cursor: pointer; padding: 2px 6px; }
+  .modal-close:hover { color: var(--text-primary); }
   .modal-body { padding: 10px 24px 18px; }
   .modal-grid-4 { display: grid; grid-template-columns: 1.4fr 1fr 1.15fr 1.15fr; gap: 12px; margin-bottom: 16px; }
   .modal-grid-2 { display: grid; grid-template-columns: 1.1fr 2fr; gap: 14px; margin-bottom: 16px; align-items: start; }
@@ -346,6 +373,7 @@
     display: flex; align-items: center; justify-content: space-between; background: #f8fafc;
   }
 
+  /* Summary Cards & Role Badges */
   .card-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
   .panel { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 10px; padding: 18px 20px; margin-bottom: 16px; }
   .panel-title { font-size: 14.5px; font-weight: 700; margin-bottom: 12px; }
@@ -360,20 +388,535 @@
     background: #0f172a; border: 1px solid #3b82f6; color: #f8fafc;
     padding: 13px 20px; border-radius: 10px; font-size: 13px; font-weight: 600;
     box-shadow: 0 14px 36px rgba(15,23,42,0.35); display: none; z-index: 2000;
+    align-items: center; gap: 8px; min-width: 240px; max-width: 420px;
   }
 
-  #mobile-menu-btn, #mobile-menu-backdrop { display: none; }
-  @media (max-width: 768px) {
-    .sidebar { display: none; }
-    #mobile-menu-btn { display: inline-flex; position: fixed; top: 12px; left: 12px; z-index: 10003; }
-    .main { padding-top: 56px; }
-    .kpi-strip { grid-template-columns: repeat(2, 1fr); }
+  @media (max-width: 1100px) {
+    .kpi-strip { grid-template-columns: repeat(4, 1fr); }
     .card-grid-4 { grid-template-columns: repeat(2, 1fr); }
+    .modal-grid-4 { grid-template-columns: 1fr 1fr; }
+    .modal-grid-2 { grid-template-columns: 1fr; }
   }
+#mobile-menu-btn,
+#mobile-menu-backdrop {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  html,
+  body {
+    height: auto !important;
+    min-height: 100% !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+  }
+
+  #login-screen:not([style="display: none"]):not(.hidden) {
+    display: flex !important;
+    flex-direction: column-reverse !important;
+    gap: 12px !important;
+    padding: 12px !important;
+  }
+
+  .app-shell,
+  .app-layout,
+  .dashboard-layout,
+  .layout,
+  .main,
+  .main-content,
+  .content,
+  main {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    height: auto !important;
+    max-height: none !important;
+    margin-left: 0 !important;
+    padding: 62px 10px 32px !important;
+    overflow-y: visible !important;
+  }
+
+  #mobile-menu-btn {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    position: fixed;
+    top: 10px;
+    left: 10px;
+    z-index: 10002;
+    height: 40px;
+    padding: 0 12px;
+    border-radius: 10px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #0f172a;
+    font-size: 13px;
+    font-weight: 700;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
+    cursor: pointer;
+  }
+
+  #mobile-menu-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.35);
+    z-index: 10000;
+  }
+  body.mobile-menu-open #mobile-menu-backdrop {
+    display: block !important;
+  }
+
+  .sidebar,
+  aside {
+    display: none !important;
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    max-height: 82vh !important;
+    overflow-y: auto !important;
+    z-index: 10001;
+    background: #ffffff !important;
+    padding: 60px 14px 18px !important;
+    border-bottom: 1px solid #e5e7eb !important;
+    border-radius: 0 0 18px 18px !important;
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18) !important;
+  }
+  body.mobile-menu-open .sidebar,
+  body.mobile-menu-open aside {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+
+  .toolbar,
+  .action-bar,
+  .btn-group,
+  .filter-bar,
+  .search-bar,
+  .kpi-strip,
+  .stats-row,
+  .summary-strip {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+
+  .toolbar button,
+  .action-bar button,
+  .btn-group button,
+  .filter-bar select,
+  .filter-bar input,
+  .search-bar button,
+  .search-bar input,
+  button,
+  .btn {
+    width: 100% !important;
+    min-height: 44px !important;
+    border-radius: 10px !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    white-space: nowrap !important;
+    writing-mode: horizontal-tb !important;
+    box-sizing: border-box !important;
+  }
+
+  .table-wrap,
+  .table-responsive,
+  .table-container {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow-x: auto !important;
+    overflow-y: visible !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+
+  table,
+  .data-table {
+    display: table !important;
+    width: max-content !important;
+    min-width: 100% !important;
+    border-collapse: collapse !important;
+  }
+
+  table th,
+  table td {
+    white-space: nowrap !important;
+    padding: 10px 12px !important;
+    font-size: 13px !important;
+  }
+
+  .pagination,
+  .pagination-wrap,
+  .page-nav,
+  .pager,
+  [class*="pagin"] {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    width: 100% !important;
+  }
+
+  .pagination button,
+  .pagination-wrap button,
+  .page-nav button,
+  .pager button,
+  [class*="pagin"] button,
+  .pagination a,
+  [class*="pagin"] a {
+    width: auto !important;
+    min-width: 34px !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    padding: 0 10px !important;
+    margin: 0 !important;
+    font-size: 13px !important;
+    border-radius: 8px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex: 0 0 auto !important;
+  }
+
+  body {
+    background: #f8fafc !important;
+    color: #0f172a !important;
+    overflow-x: hidden !important;
+  }
+
+  #login-screen[style="display: none"],
+  #login-screen.hidden,
+  .login-screen[style*="display: none"] {
+    display: none !important;
+    pointer-events: none !important;
+  }
+
+  #login-screen:not([style*="display: none"]):not(.hidden),
+  .login-screen:not([style*="display: none"]):not(.hidden) {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    min-height: 100dvh !important;
+    margin: 0 !important;
+    padding: 24px 16px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    overflow-y: auto !important;
+    z-index: 20000 !important;
+    background: #ffffff !important;
+    pointer-events: auto !important;
+  }
+
+  #login-screen > *,
+  .login-screen > *,
+  .login-card,
+  .login-box,
+  .auth-card {
+    position: relative !important;
+    z-index: 20001 !important;
+    width: 100% !important;
+    max-width: 400px !important;
+    margin: auto !important;
+    padding: 24px 20px !important;
+    border-radius: 20px !important;
+    background: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    box-shadow: 0 16px 40px rgba(15, 23, 42, 0.1) !important;
+    pointer-events: auto !important;
+  }
+
+  #login-screen input,
+  #login-screen button,
+  #login-screen select,
+  #login-screen a {
+    position: relative !important;
+    z-index: 20002 !important;
+    pointer-events: auto !important;
+    touch-action: manipulation !important;
+  }
+
+  #mobile-menu-btn,
+  .mobile-menu-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    position: fixed !important;
+    top: 12px !important;
+    left: 12px !important;
+    z-index: 10003 !important;
+    width: 44px !important;
+    min-width: 44px !important;
+    max-width: 44px !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border-radius: 999px !important;
+    border: 1px solid #e2e8f0 !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    font-size: 18px !important;
+    font-weight: 800 !important;
+    line-height: 1 !important;
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.1) !important;
+    cursor: pointer !important;
+  }
+
+  #mobile-brand-title {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    position: fixed !important;
+    top: 10px !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    z-index: 10002 !important;
+    width: auto !important;
+    min-width: 148px !important;
+    height: 48px !important;
+    padding: 0 22px !important;
+    border-radius: 16px !important;
+    background: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    color: #0f172a !important;
+    font-size: 17px !important;
+    font-weight: 900 !important;
+    letter-spacing: -0.03em !important;
+    white-space: nowrap !important;
+    box-shadow: 0 8px 22px rgba(15, 23, 42, 0.08) !important;
+    pointer-events: none !important;
+  }
+  #mobile-brand-title::before {
+    content: "⚡";
+    font-size: 15px;
+  }
+
+  #mobile-menu-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.28);
+    z-index: 10000;
+    pointer-events: none;
+  }
+  body.mobile-menu-open #mobile-menu-backdrop {
+    display: block !important;
+    pointer-events: auto !important;
+  }
+
+  .sidebar,
+  aside {
+    display: none !important;
+    position: fixed !important;
+    top: 62px !important;
+    left: 12px !important;
+    right: auto !important;
+    width: 220px !important;
+    max-width: calc(100vw - 24px) !important;
+    min-width: 0 !important;
+    height: auto !important;
+    max-height: 68vh !important;
+    overflow-y: auto !important;
+    z-index: 10004 !important;
+    background: #ffffff !important;
+    padding: 8px !important;
+    border-radius: 16px !important;
+    border: 1px solid #e2e8f0 !important;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16) !important;
+    transform: none !important;
+  }
+  body.mobile-menu-open .sidebar,
+  body.mobile-menu-open aside {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 6px !important;
+  }
+  body.mobile-menu-open .sidebar a,
+  body.mobile-menu-open .sidebar button,
+  body.mobile-menu-open aside a,
+  body.mobile-menu-open aside button {
+    width: 100% !important;
+    min-height: 40px !important;
+    padding: 8px 12px !important;
+    border-radius: 10px !important;
+    border: 1px solid #e2e8f0 !important;
+    background: #f8fafc !important;
+    color: #0f172a !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    text-align: left !important;
+    box-shadow: none !important;
+  }
+
+  .main,
+  .main-content,
+  .content,
+  main {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    margin-left: 0 !important;
+    padding: 72px 12px 28px !important;
+    background: #f8fafc !important;
+  }
+
+  .kpi-strip,
+  .stats-row,
+  .summary-strip {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+    width: 100% !important;
+  }
+  .kpi-strip > *,
+  .stats-row > *,
+  .summary-strip > * {
+    border-radius: 16px !important;
+    background: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04) !important;
+    padding: 14px !important;
+  }
+
+  .toolbar,
+  .action-bar,
+  .btn-group,
+  .slot-actions,
+  .filter-bar,
+  .search-bar {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+    width: 100% !important;
+  }
+  .toolbar button,
+  .action-bar button,
+  .btn-group button,
+  .slot-actions button,
+  .filter-bar select,
+  .filter-bar input,
+  .search-bar button,
+  .search-bar input {
+    width: 100% !important;
+    min-height: 48px !important;
+    border-radius: 14px !important;
+    font-size: 14px !important;
+    font-weight: 800 !important;
+    white-space: nowrap !important;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.05) !important;
+  }
+
+  button[class*="add"],
+  button[id*="add"],
+  .btn-add {
+    background: linear-gradient(180deg, #dcfce7 0%, #bbf7d0 100%) !important;
+    color: #14532d !important;
+    border: 1px solid #86efac !important;
+  }
+  button[class*="start"],
+  .btn-start {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border: 1px solid #cbd5e1 !important;
+  }
+  button[class*="stop"],
+  .btn-stop {
+    background: #ffffff !important;
+    color: #475569 !important;
+    border: 1px solid #cbd5e1 !important;
+  }
+  button[class*="extend"],
+  .btn-extend {
+    background: linear-gradient(180deg, #fef3c7 0%, #fde68a 100%) !important;
+    color: #78350f !important;
+    border: 1px solid #fcd34d !important;
+  }
+  button[class*="refund"],
+  .btn-refund {
+    background: linear-gradient(180deg, #fee2e2 0%, #fecaca 100%) !important;
+    color: #7f1d1d !important;
+    border: 1px solid #fca5a5 !important;
+  }
+  button[class*="down"],
+  button[class*="export"],
+  .btn-export {
+    background: linear-gradient(180deg, #16a34a 0%, #15803d 100%) !important;
+    color: #ffffff !important;
+    border: 1px solid #166534 !important;
+  }
+  button[class*="up"],
+  button[class*="import"],
+  .btn-import {
+    background: linear-gradient(180deg, #dcfce7 0%, #bbf7d0 100%) !important;
+    color: #14532d !important;
+    border: 1px solid #86efac !important;
+  }
+
+  .table-wrap,
+  .table-responsive,
+  .grid-wrap {
+    width: 100% !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    border-radius: 16px !important;
+    background: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+  }
+  .pagination,
+  .pagination-wrap,
+  .page-nav,
+  .pager,
+  [class*="pagin"] {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    width: 100% !important;
+  }
+  .pagination button,
+  .pagination-wrap button,
+  .page-nav button,
+  .pager button,
+  [class*="pagin"] button,
+  .pagination a,
+  [class*="pagin"] a {
+    width: auto !important;
+    min-width: 34px !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    padding: 0 10px !important;
+    margin: 0 !important;
+    font-size: 13px !important;
+    border-radius: 8px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex: 0 0 auto !important;
+  }
+}
 </style>
 </head>
 <body>
 
+<!-- ==================== LOGIN SCREEN ==================== -->
 <div id="login-screen">
   <div class="login-visual-left">
     <div class="visual-caption">
@@ -415,6 +958,7 @@
   </div>
 </div>
 
+<!-- ==================== MAIN APP ==================== -->
 <div id="app">
   <div class="layout">
     <aside class="sidebar">
@@ -459,6 +1003,7 @@
   </div>
 </div>
 
+<!-- ==================== SLOT ADD MODAL ==================== -->
 <div class="modal-backdrop" id="slot-modal">
   <div class="modal">
     <div class="modal-header">
@@ -488,6 +1033,7 @@
           <input type="date" id="sm-end" class="form-input" onchange="recalcDurationFromDates()" />
         </div>
       </div>
+
       <div class="modal-grid-2">
         <div>
           <label class="form-label">작업방식</label>
@@ -504,9 +1050,11 @@
           </div>
         </div>
       </div>
+
       <div>
         <label class="form-label">메모 <span style="color:var(--text-muted);font-weight:400;">선택</span></label>
         <input type="text" id="sm-memo" class="form-input" placeholder="운영 메모가 있으면 입력하세요" />
+        <div class="modal-hint" style="margin-top:8px;">등록 후 목록 빈칸에 바로 글씨를 입력해 수정할 수 있습니다. (자동 저장)</div>
       </div>
     </div>
     <div class="modal-footer">
@@ -516,6 +1064,7 @@
   </div>
 </div>
 
+<!-- ==================== ACCOUNT CREATE MODAL ==================== -->
 <div class="modal-backdrop" id="account-modal">
   <div class="modal" style="max-width:480px;">
     <div class="modal-header">
@@ -526,15 +1075,33 @@
       <button class="modal-close" onclick="closeAccountModal()">✕</button>
     </div>
     <div class="modal-body">
-      <div class="form-group"><label class="form-label">아이디</label><input type="text" id="ac-id" class="form-input" /></div>
-      <div class="form-group"><label class="form-label">비밀번호</label><input type="password" id="ac-pw" class="form-input" /></div>
-      <div class="form-group" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-        <div><label class="form-label">이름</label><input type="text" id="ac-name" class="form-input" /></div>
-        <div><label class="form-label">업체명</label><input type="text" id="ac-company" class="form-input" /></div>
+      <div class="form-group">
+        <label class="form-label">아이디</label>
+        <input type="text" id="ac-id" class="form-input" placeholder="영문/숫자 아이디" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">비밀번호</label>
+        <input type="password" id="ac-pw" class="form-input" placeholder="비밀번호 입력" />
       </div>
       <div class="form-group" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-        <div><label class="form-label">권한</label><select id="ac-role" class="form-select"></select></div>
-        <div><label class="form-label">상위 계정</label><select id="ac-parent" class="form-select"></select></div>
+        <div>
+          <label class="form-label">이름</label>
+          <input type="text" id="ac-name" class="form-input" placeholder="담당자명" />
+        </div>
+        <div>
+          <label class="form-label">업체명</label>
+          <input type="text" id="ac-company" class="form-input" placeholder="업체명" />
+        </div>
+      </div>
+      <div class="form-group" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div>
+          <label class="form-label">권한</label>
+          <select id="ac-role" class="form-select"></select>
+        </div>
+        <div>
+          <label class="form-label">상위 계정</label>
+          <select id="ac-parent" class="form-select"></select>
+        </div>
       </div>
     </div>
     <div class="modal-footer">
@@ -544,6 +1111,7 @@
   </div>
 </div>
 
+<!-- ==================== EXTEND MODAL ==================== -->
 <div class="modal-backdrop" id="extend-modal">
   <div class="modal" style="max-width:440px;">
     <div class="modal-header">
@@ -554,17 +1122,26 @@
       <button class="modal-close" onclick="closeExtendModal()">✕</button>
     </div>
     <div class="modal-body">
-      <div class="duration-pills" style="margin-bottom:12px;">
-        <button type="button" class="dur-pill ext-pill active" data-days="10" onclick="selectExtendDays(10)">10일</button>
-        <button type="button" class="dur-pill ext-pill" data-days="30" onclick="selectExtendDays(30)">30일</button>
-        <button type="button" class="dur-pill ext-pill" data-days="60" onclick="selectExtendDays(60)">60일</button>
-        <button type="button" class="dur-pill ext-pill" data-days="90" onclick="selectExtendDays(90)">90일</button>
+      <div class="form-group">
+        <label class="form-label">연장할 일수 빠른 선택</label>
+        <div class="duration-pills" style="margin-bottom:12px;">
+          <button type="button" class="dur-pill ext-pill active" data-days="10" onclick="selectExtendDays(10)">10일</button>
+          <button type="button" class="dur-pill ext-pill" data-days="30" onclick="selectExtendDays(30)">30일</button>
+          <button type="button" class="dur-pill ext-pill" data-days="60" onclick="selectExtendDays(60)">60일</button>
+          <button type="button" class="dur-pill ext-pill" data-days="90" onclick="selectExtendDays(90)">90일</button>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1.25fr;gap:10px;align-items:end;">
+          <div>
+            <label class="form-label">연장 일수 직접 입력 (일)</label>
+            <input type="number" id="ext-days-input" class="form-input" value="10" min="1" oninput="syncExtendFromDays(this.value)" />
+          </div>
+          <div>
+            <label class="form-label">📅 연장 종료일 달력 선택</label>
+            <input type="date" id="ext-date-input" class="form-input" onchange="syncExtendFromDate(this.value)" />
+          </div>
+        </div>
+        <div class="modal-hint" id="ext-date-hint" style="margin-top:8px;">기준 종료일에서 선택한 날짜까지 연장됩니다. (환불 완료 슬롯은 제외)</div>
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1.25fr;gap:10px;align-items:end;">
-        <div><label class="form-label">연장 일수 (일)</label><input type="number" id="ext-days-input" class="form-input" value="10" min="1" oninput="syncExtendFromDays(this.value)" /></div>
-        <div><label class="form-label">연장 종료일</label><input type="date" id="ext-date-input" class="form-input" onchange="syncExtendFromDate(this.value)" /></div>
-      </div>
-      <div class="modal-hint" id="ext-date-hint" style="margin-top:8px;">기준 종료일에서 선택한 날짜까지 연장됩니다.</div>
     </div>
     <div class="modal-footer">
       <button class="btn btn-dark" onclick="closeExtendModal()">취소</button>
@@ -573,67 +1150,139 @@
   </div>
 </div>
 
+<!-- File Upload Input (Excel/CSV) -->
 <input type="file" id="csv-upload-input" accept=".csv,.xlsx,.xls,.txt" style="display:none" onchange="handleExcelUpload(event)" />
 <div id="toast"></div>
 
 <script>
-const RESET_MARKER_KEY = 'adboost_final_launch_2026_12_24_v5_wiped';
-const STORAGE_KEY = 'boost_platform_v9_clean';
-const BACKUP_KEY = 'boost_platform_backup_v9';
-const SESSION_USER_KEY = 'adboost_session_user';
-const SESSION_VIEW_KEY = 'adboost_session_view';
-
+// ==================== DATE UTILITIES ====================
 function getTodayISO() { return formatDateISO(new Date()); }
 function getTomorrowISO() { const d = new Date(); d.setDate(d.getDate() + 1); return formatDateISO(d); }
-function formatDateISO(d) { return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
-function addDaysISO(iso, days) { const d = new Date(iso + 'T00:00:00'); d.setDate(d.getDate() + days); return formatDateISO(d); }
-function diffDaysInclusive(sIso, eIso) { return Math.max(1, Math.round((new Date(eIso+'T00:00:00') - new Date(sIso+'T00:00:00')) / 86400000) + 1); }
-function getWeekdayLabel(iso) { return ['일','월','화','수','목','금','토'][new Date(iso+'T00:00:00').getDay()]; }
-function escapeAttr(v) { return String(v||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
-function showToast(msg) {
-  const t = document.getElementById('toast');
-  t.textContent = msg; t.style.display = 'block';
-  clearTimeout(window._toastTimer);
-  window._toastTimer = setTimeout(() => t.style.display = 'none', 2800);
-}
 function calcSlotProgress(slot) {
   const totalDays = diffDaysInclusive(slot.startDate, slot.endDate);
   const today = getTodayISO();
-  if (today < slot.startDate) return { totalDays, workDay: 0, remainingDays: totalDays, label: '익일구동 대기' };
+  if (today < slot.startDate) return { totalDays, workDay: 0, remainingDays: totalDays, label: '익일구동 대기 (다음날 적용)' };
   if (today > slot.endDate) return { totalDays, workDay: totalDays, remainingDays: 0, label: '종료' };
   const elapsed = diffDaysInclusive(slot.startDate, today);
   return { totalDays, workDay: elapsed, remainingDays: Math.max(0, totalDays - elapsed), label: '진행중' };
 }
+function getWeekdayLabel(iso) {
+  const days = ['일', '월', '화', '수', '목', '금', '토'];
+  return days[new Date(iso + 'T00:00:00').getDay()];
+}
+function formatDateISO(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+function addDaysISO(iso, days) {
+  const d = new Date(iso + 'T00:00:00');
+  d.setDate(d.getDate() + days);
+  return formatDateISO(d);
+}
+function diffDaysInclusive(startIso, endIso) {
+  const s = new Date(startIso + 'T00:00:00');
+  const e = new Date(endIso + 'T00:00:00');
+  return Math.max(1, Math.round((e - s) / (1000 * 60 * 60 * 24)) + 1);
+}
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.display = 'flex';
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => t.style.display = 'none', 2800);
+}
+function escapeAttr(val) {
+  return String(val || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+// ==================== INITIAL DATA & STATE ====================
+const STORAGE_KEY = 'boost_platform_v8_reset';
+const LEGACY_KEYS = ['boost_platform_v7_clean', 'boost_platform_v6', 'boost_platform_v9_clean'];
+const BACKUP_KEY = 'boost_platform_backup_safe';
+const RESET_MARKER_KEY = 'adboost_final_launch_2026_12_24_v6_wiped';
+
+const ADMIN_ACCOUNT = { id: 'wken12', pw: 'wken12', name: '정지섭', company: '애드 부스트 본사', role: 'admin', parentId: null };
 
 const defaultState = {
   updatedAt: Date.now(),
-  users: [{ id: 'wken12', pw: 'wken12', name: '정지섭', company: '애드 부스트 본사', role: 'admin', parentId: null }],
+  users: [Object.assign({}, ADMIN_ACCOUNT)],
   pageSizes: { place: 30, shopping: 30, coupang: 30 },
   nextNo: 1,
   slots: [],
   dailyLedger: [],
   notices: [
-    { id: 1, title: '[안내] 슬롯·정산 일수 전체 초기화 완료', author: 'wken12', date: '2026-12-24', content: '기존 슬롯 및 일수 기록이 모두 삭제되었습니다. 지금부터 신규 등록 및 정산을 시작합니다.' }
+    { id: 1, title: '[안내] 슬롯·정산 일수 초기화 완료 (관리자 계정 보존)', author: 'wken12', date: '2026-12-24', content: '기존 슬롯 및 일수 기록이 모두 삭제되었습니다. 최고 관리자(wken12) 계정은 그대로 유지됩니다.' }
   ]
 };
 
-let state = JSON.parse(JSON.stringify(defaultState));
-let currentUser = null, currentView = 'place', selectedDuration = 10;
-let wsFilter = { status: '', query: '', page: 1 };
-let settlementViewMode = 'daily', settlementFilterDate = '', settlementFilterWeekday = '';
-let pendingExtendDays = 10, pendingExtendBaseEnd = getTomorrowISO();
+function normalizeState(parsed) {
+  if (!parsed || typeof parsed !== 'object') return JSON.parse(JSON.stringify(defaultState));
+  if (!Array.isArray(parsed.users) || parsed.users.length === 0) {
+    parsed.users = [Object.assign({}, ADMIN_ACCOUNT)];
+  } else {
+    const adminIdx = parsed.users.findIndex(u => u.id === ADMIN_ACCOUNT.id);
+    if (adminIdx === -1) parsed.users.unshift(Object.assign({}, ADMIN_ACCOUNT));
+    else parsed.users[adminIdx] = Object.assign({}, ADMIN_ACCOUNT, parsed.users[adminIdx], { role: 'admin', parentId: null });
+  }
+  parsed.pageSizes = Object.assign({ place: 30, shopping: 30, coupang: 30 }, parsed.pageSizes || {});
+  if (!Array.isArray(parsed.slots)) parsed.slots = [];
+  if (!Array.isArray(parsed.dailyLedger)) parsed.dailyLedger = [];
+  if (!Array.isArray(parsed.notices)) parsed.notices = JSON.parse(JSON.stringify(defaultState.notices));
+  if (typeof parsed.nextNo !== 'number' || !Number.isFinite(parsed.nextNo)) parsed.nextNo = 1;
+  if (typeof parsed.updatedAt !== 'number' || !Number.isFinite(parsed.updatedAt)) parsed.updatedAt = 0;
+  return parsed;
+}
 
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return normalizeState(JSON.parse(raw));
+  } catch (e) {}
+  return JSON.parse(JSON.stringify(defaultState));
+}
+
+let state = loadState();
+let currentUser = null;
+let currentView = 'place';
+let selectedDuration = 10;
+let wsFilter = { status: '', query: '', page: 1 };
+let selectedDateFilter = getTodayISO();
+
+function setSelectedDateFilter(val) {
+  selectedDateFilter = val;
+  if (currentView === 'dashboard') renderDashboard(document.getElementById('view-container'));
+  else if (currentView === 'settlement') renderSettlement(document.getElementById('view-container'));
+}
+
+// ==================== INTERNAL AUTO SYNC ====================
 const AUTO_SYNC = {
   enabled: true,
   url: 'https://naudhulimgqxphegukau.supabase.co',
   anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5hdWRodWxpbWdxeHBoZWd1a2F1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5MTY5NTksImV4cCI6MjExMzQ5Mjk1OX0.MFWLPEBZFR3mVxuREMQcN5uJHMo1an6_i6LzC78_TBU',
   roomKey: 'adboost_shared_state_v2_wiped',
-  intervalMs: 2500, saveDebounceMs: 120, saving: false, timer: null, saveTimer: null
+  intervalMs: 2000,
+  saveDebounceMs: 120,
+  saving: false,
+  lastHash: '',
+  authBlocked: false,
+  timer: null,
+  saveTimer: null
 };
 window.SYNC_CONFIG = { url: AUTO_SYNC.url, key: AUTO_SYNC.anonKey };
 
 function getSyncHeaders(extra = {}) {
-  return { apikey: AUTO_SYNC.anonKey, Authorization: `Bearer ${AUTO_SYNC.anonKey}`, 'Content-Type': 'application/json', ...extra };
+  return {
+    'apikey': AUTO_SYNC.anonKey,
+    'Authorization': `Bearer ${AUTO_SYNC.anonKey}`,
+    'Content-Type': 'application/json',
+    ...extra
+  };
+}
+function computeStateHash(obj) {
+  try { return JSON.stringify(obj); } catch (e) { return ''; }
+}
+function isUserTypingInTable() {
+  const active = document.activeElement;
+  return !!(active && active.classList && active.classList.contains('cell-input'));
 }
 function updateSyncBadge(text, mode = 'neutral') {
   const b = document.getElementById('sync-badge');
@@ -642,40 +1291,51 @@ function updateSyncBadge(text, mode = 'neutral') {
   b.style.background = mode === 'ok' ? '#dcfce7' : mode === 'warn' ? '#fee2e2' : '#e2e8f0';
   b.style.color = mode === 'ok' ? '#166534' : mode === 'warn' ? '#991b1b' : '#334155';
 }
-function saveState() {
-  state.updatedAt = Date.now();
-  const s = JSON.stringify(state);
-  localStorage.setItem(STORAGE_KEY, s);
-  localStorage.setItem(BACKUP_KEY, s);
-  window.slots = state.slots;
+function scheduleCloudPush() {
+  if (!AUTO_SYNC.enabled) return;
   clearTimeout(AUTO_SYNC.saveTimer);
   AUTO_SYNC.saveTimer = setTimeout(pushToCloud, AUTO_SYNC.saveDebounceMs);
 }
 async function pushToCloud() {
-  if (AUTO_SYNC.saving) return;
+  if (!AUTO_SYNC.enabled || AUTO_SYNC.saving) return;
   AUTO_SYNC.saving = true;
   try {
     const res = await fetch(`${AUTO_SYNC.url}/rest/v1/kv_store?on_conflict=key`, {
       method: 'POST',
-      headers: getSyncHeaders({ Prefer: 'resolution=merge-duplicates,return=minimal' }),
+      headers: getSyncHeaders({ 'Prefer': 'resolution=merge-duplicates,return=minimal' }),
       body: JSON.stringify({ key: AUTO_SYNC.roomKey, payload: state, updated_at: new Date().toISOString() })
     });
-    updateSyncBadge(res.ok ? '실시간 동기화됨' : '동기화 재시도중', res.ok ? 'ok' : 'neutral');
+    if (res.ok) {
+      AUTO_SYNC.authBlocked = false;
+      AUTO_SYNC.lastHash = computeStateHash(state);
+      updateSyncBadge('실시간 동기화됨', 'ok');
+    } else if (res.status === 401 || res.status === 403) {
+      AUTO_SYNC.authBlocked = true;
+      updateSyncBadge('인증(401) 점검 필요', 'warn');
+    }
   } catch (e) {
     updateSyncBadge('오프라인(로컬 저장)', 'neutral');
-  } finally { AUTO_SYNC.saving = false; }
+  } finally {
+    AUTO_SYNC.saving = false;
+  }
 }
 async function pullFromCloud() {
-  if (AUTO_SYNC.saving || (document.activeElement && document.activeElement.classList?.contains('cell-input'))) return;
+  if (!AUTO_SYNC.enabled || AUTO_SYNC.saving || isUserTypingInTable()) return;
   try {
-    const res = await fetch(`${AUTO_SYNC.url}/rest/v1/kv_store?key=eq.${encodeURIComponent(AUTO_SYNC.roomKey)}&select=payload`, { headers: getSyncHeaders(), cache: 'no-store' });
+    const res = await fetch(`${AUTO_SYNC.url}/rest/v1/kv_store?key=eq.${encodeURIComponent(AUTO_SYNC.roomKey)}&select=payload`, {
+      headers: getSyncHeaders(),
+      cache: 'no-store'
+    });
     if (!res.ok) return;
     const rows = await res.json();
     const remote = rows?.[0]?.payload;
     if (!remote || typeof remote !== 'object') return;
-    if ((remote.updatedAt || 0) > (state.updatedAt || 0)) {
-      state = Object.assign(JSON.parse(JSON.stringify(defaultState)), remote);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    const normalizedRemote = normalizeState(remote);
+    if ((normalizedRemote.updatedAt || 0) > (state.updatedAt || 0)) {
+      state = normalizedRemote;
+      const serialized = JSON.stringify(state);
+      localStorage.setItem(STORAGE_KEY, serialized);
+      localStorage.setItem(BACKUP_KEY, serialized);
       window.slots = state.slots;
       if (currentUser) switchView(currentView);
     }
@@ -683,23 +1343,59 @@ async function pullFromCloud() {
   } catch (e) {}
 }
 
+const IDB_NAME = 'AdBoostPermanentDB';
+const IDB_STORE = 'appState';
+function openIDB() {
+  return new Promise((resolve, reject) => {
+    if (!window.indexedDB) return reject(new Error('No IDB'));
+    const req = indexedDB.open(IDB_NAME, 1);
+    req.onupgradeneeded = () => {
+      if (!req.result.objectStoreNames.contains(IDB_STORE)) req.result.createObjectStore(IDB_STORE);
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+function idbSaveState(data) {
+  openIDB().then(db => {
+    const tx = db.transaction(IDB_STORE, 'readwrite');
+    tx.objectStore(IDB_STORE).put(JSON.parse(JSON.stringify(data)), 'latest');
+  }).catch(() => {});
+}
+function saveState() {
+  state = normalizeState(state);
+  state.updatedAt = Date.now();
+  const serialized = JSON.stringify(state);
+  localStorage.setItem(STORAGE_KEY, serialized);
+  localStorage.setItem(BACKUP_KEY, serialized);
+  window.slots = state.slots;
+  idbSaveState(state);
+  scheduleCloudPush();
+}
 function logSettlementEvent(userId, type, days, count = 1, date = getTodayISO()) {
+  if (!Array.isArray(state.dailyLedger)) state.dailyLedger = [];
   state.dailyLedger.push({ date, userId, type, days: Number(days) || 0, count: Number(count) || 1 });
 }
+
+// ==================== PERMISSION & HIERARCHY HELPERS ====================
 function getDescendantUserIds(rootId) {
-  const res = [rootId], q = [rootId];
-  while (q.length) {
-    const pid = q.shift();
-    state.users.filter(u => u.parentId === pid).forEach(c => { if (!res.includes(c.id)) { res.push(c.id); q.push(c.id); } });
+  const result = [rootId], queue = [rootId];
+  while (queue.length) {
+    const pid = queue.shift();
+    state.users.filter(u => u.parentId === pid).forEach(child => {
+      if (!result.includes(child.id)) { result.push(child.id); queue.push(child.id); }
+    });
   }
-  return res;
+  return result;
 }
 function getVisibleUserIds() {
   if (!currentUser) return [];
   if (currentUser.role === 'admin') return state.users.map(u => u.id);
   if (currentUser.role === 'distributor' || currentUser.role === 'agency') {
     const allowed = new Set(getDescendantUserIds(currentUser.id));
-    return state.users.filter(u => allowed.has(u.id) && !(currentUser.role === 'agency' && u.role === 'distributor') && u.role !== 'admin').map(u => u.id);
+    return state.users
+      .filter(u => allowed.has(u.id) && !(currentUser.role === 'agency' && u.role === 'distributor') && u.role !== 'admin')
+      .map(u => u.id);
   }
   return [currentUser.id];
 }
@@ -710,72 +1406,155 @@ function canEditSlot(slot) {
   if (currentUser.role === 'agency') {
     if (slot.userId === currentUser.id) return true;
     const owner = state.users.find(u => u.id === slot.userId);
-    return getDescendantUserIds(currentUser.id).includes(slot.userId) && owner?.role === 'user';
+    return getDescendantUserIds(currentUser.id).includes(slot.userId) && owner && owner.role === 'user';
   }
   return slot.userId === currentUser.id;
 }
-function getVisibleSlots(ws = null) {
+function getVisibleSlots(workspace = null) {
   const allowed = getVisibleUserIds();
-  return state.slots.filter(s => allowed.includes(s.userId) && (!ws || s.workspace === ws));
+  return state.slots.filter(s => allowed.includes(s.userId) && (!workspace || s.workspace === workspace));
 }
-function roleLabel(r) { return r === 'admin' ? '최고 관리자' : r === 'distributor' ? '총판' : r === 'agency' ? '대행사' : '직광고주'; }
+function roleLabel(role) {
+  if (role === 'admin') return '최고 관리자';
+  if (role === 'distributor') return '총판';
+  if (role === 'agency') return '대행사';
+  return '직광고주';
+}
 
+// ==================== LOGIN / LOGOUT ====================
 document.getElementById('login-form').addEventListener('submit', e => {
   e.preventDefault();
-  const id = document.getElementById('login-id').value.trim(), pw = document.getElementById('login-pw').value.trim();
+  const id = document.getElementById('login-id').value.trim();
+  const pw = document.getElementById('login-pw').value.trim();
   const found = state.users.find(u => u.id === id && u.pw === pw);
-  if (!found) { document.getElementById('login-error').textContent = '아이디 또는 비밀번호가 일치하지 않습니다.'; return; }
+  if (!found) {
+    document.getElementById('login-error').textContent = '아이디 또는 비밀번호가 일치하지 않습니다.';
+    return;
+  }
   enterApp(found, 'place');
 });
-function enterApp(user, view) {
+
+const SESSION_USER_KEY = 'adboost_session_user';
+const SESSION_VIEW_KEY = 'adboost_session_view';
+
+function enterApp(user, initialView) {
   currentUser = user;
-  localStorage.setItem(SESSION_USER_KEY, user.id);
+  try { localStorage.setItem(SESSION_USER_KEY, user.id); } catch (e) {}
   document.getElementById('login-screen').style.display = 'none';
   document.getElementById('app').style.display = 'block';
   document.getElementById('sb-user-name').textContent = `${user.id} (${user.name})`;
   document.getElementById('sb-user-role').textContent = roleLabel(user.role);
   document.getElementById('topbar-date').textContent = `기본 시작일(익일): ${getTomorrowISO()}`;
-  switchView(view || 'place');
+  const validViews = ['place', 'shopping', 'settlement', 'accounts', 'notices'];
+  switchView(validViews.includes(initialView) ? initialView : 'place');
+}
+function restoreSession() {
+  try {
+    const savedId = localStorage.getItem(SESSION_USER_KEY);
+    if (!savedId) return;
+    const found = state.users.find(u => u.id === savedId);
+    if (found) enterApp(found, localStorage.getItem(SESSION_VIEW_KEY) || 'place');
+  } catch (e) {}
 }
 function logout() {
   currentUser = null;
-  localStorage.removeItem(SESSION_USER_KEY); localStorage.removeItem(SESSION_VIEW_KEY);
+  try { localStorage.removeItem(SESSION_USER_KEY); localStorage.removeItem(SESSION_VIEW_KEY); } catch (e) {}
   document.getElementById('app').style.display = 'none';
   document.getElementById('login-screen').style.display = 'flex';
-}
-document.querySelectorAll('.nav-item').forEach(el => el.addEventListener('click', () => { wsFilter = { status:'', query:'', page:1 }; switchView(el.dataset.view); }));
-function switchView(view) {
-  currentView = view;
-  if (currentUser) localStorage.setItem(SESSION_VIEW_KEY, view);
-  document.querySelectorAll('.nav-item').forEach(el => el.classList.toggle('active', el.dataset.view === view));
-  const titles = { place:['플레이스','일반키워드'], shopping:['쇼핑','상품키워드'], settlement:['정산 관리','정산 집계'], accounts:['회원 관리','계정 관리'], notices:['커뮤니티','공지사항'] };
-  document.getElementById('topbar-eyebrow').textContent = titles[view][0];
-  document.getElementById('topbar-title').textContent = titles[view][1];
-  const c = document.getElementById('view-container');
-  if (view === 'place' || view === 'shopping') renderWorkspace(c, view);
-  else if (view === 'settlement') renderSettlement(c);
-  else if (view === 'accounts') renderAccounts(c);
-  else if (view === 'notices') renderNotices(c);
+  document.getElementById('login-pw').value = '';
+  document.getElementById('login-error').textContent = '';
 }
 
+document.querySelectorAll('.nav-item').forEach(el => {
+  el.addEventListener('click', () => {
+    wsFilter = { status: '', query: '', page: 1 };
+    switchView(el.dataset.view);
+  });
+});
+function switchView(view) {
+  currentView = view;
+  try { if (currentUser) localStorage.setItem(SESSION_VIEW_KEY, view); } catch (e) {}
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.toggle('active', el.dataset.view === view));
+  const titles = {
+    place: ['플레이스', '일반키워드'],
+    shopping: ['쇼핑', '상품키워드'],
+    settlement: ['정산 관리', '정산 집계'],
+    accounts: ['회원 관리', '계정 관리'],
+    notices: ['커뮤니티', '공지사항']
+  };
+  document.getElementById('topbar-eyebrow').textContent = titles[view][0];
+  document.getElementById('topbar-title').textContent = titles[view][1];
+  const container = document.getElementById('view-container');
+  if (view === 'place' || view === 'shopping') renderWorkspace(container, view);
+  else if (view === 'settlement') renderSettlement(container);
+  else if (view === 'accounts') renderAccounts(container);
+  else if (view === 'notices') renderNotices(container);
+}
+
+// ==================== WORKSPACE ====================
+function buildPaginationButtons(currentPage, totalPages, ws) {
+  const maxShown = Math.min(totalPages, 500);
+  const pages = new Set([1, currentPage, maxShown]);
+  for (let p = currentPage - 2; p <= currentPage + 2; p++) {
+    if (p >= 1 && p <= maxShown) pages.add(p);
+  }
+  const sorted = Array.from(pages).sort((a, b) => a - b);
+  let html = '', prev = 0;
+  for (const p of sorted) {
+    if (prev && p - prev > 1) html += `<span style="padding:0 3px;color:var(--text-muted);">…</span>`;
+    html += `<button class="page-btn ${p === currentPage ? 'active' : ''}" onclick="goWsPage('${ws}', ${p})">${p}</button>`;
+    prev = p;
+  }
+  return html;
+}
+function goWsPage(ws, p) {
+  wsFilter.page = Math.max(1, Math.min(500, Number(p) || 1));
+  renderWorkspace(document.getElementById('view-container'), ws);
+}
 function renderWorkspace(el, ws) {
   const allWs = getVisibleSlots(ws);
-  const filtered = allWs.filter(s => (!wsFilter.status || s.status === wsFilter.status) && (!wsFilter.query || [s.title,s.keyword,s.inflowKeyword,s.userId,String(s.no)].some(v => (v||'').toLowerCase().includes(wsFilter.query.toLowerCase())))).sort((a,b) => b.no - a.no);
+  const cntRun = allWs.filter(s => s.status === '진행').length;
+  const cntWait = allWs.filter(s => s.status === '대기').length;
+  const cntStop = allWs.filter(s => s.status === '중지').length;
+  const cntRef = allWs.filter(s => s.status === '환불').length;
+  const cntDone = allWs.filter(s => s.status === '완료').length;
+  const sumRefDays = allWs.reduce((a, b) => a + (b.refundDays || 0), 0);
+
+  const filtered = allWs.filter(s => {
+    if (wsFilter.status && s.status !== wsFilter.status) return false;
+    if (wsFilter.query) {
+      const q = wsFilter.query.toLowerCase();
+      return (s.title || '').toLowerCase().includes(q)
+        || (s.keyword || '').toLowerCase().includes(q)
+        || (s.inflowKeyword || '').toLowerCase().includes(q)
+        || (s.userId || '').toLowerCase().includes(q)
+        || String(s.no).includes(q);
+    }
+    return true;
+  }).sort((a, b) => b.no - a.no);
+
   const pageSize = state.pageSizes[ws] || 30;
-  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
-  wsFilter.page = Math.min(wsFilter.page, totalPages);
-  const slice = filtered.slice((wsFilter.page-1)pageSize, wsFilter.pagepageSize);
+  const computedPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  if (wsFilter.page > computedPages) wsFilter.page = computedPages;
+  const slice = filtered.slice((wsFilter.page - 1) * pageSize, wsFilter.page * pageSize);
+
   const isPlace = ws === 'place';
-  const sumRefDays = allWs.reduce((a,b) => a + (b.refundDays||0), 0);
+  const wsNameLabel = isPlace ? '플레이스명' : '상품명';
+  const wsUrlLabel = isPlace ? '플레이스URL' : '상품URL';
+  const wsNoLabel = isPlace ? '플레이스번호' : '상품번호';
+  const statusClassMap = { '진행': 'status-run', '대기': 'status-wait', '중지': 'status-stop', '환불': 'status-refund', '완료': 'status-done' };
+  const statusIconMap = { '진행': '▷', '대기': '◷', '중지': '⏸', '환불': '↩', '완료': '✔' };
+  const quickSizes = [50, 100, 200, 300, 400, 500];
+
   el.innerHTML = `
     <div class="kpi-strip">
-      <div class="kpi-card"><div class="kpi-label">전체</div><div class="kpi-value">${allWs.length}<span class="kpi-unit">건</span></div></div>
-      <div class="kpi-card"><div class="kpi-label">▷ 진행</div><div class="kpi-value">${allWs.filter(s=>s.status==='진행').length}<span class="kpi-unit">건</span></div></div>
-      <div class="kpi-card"><div class="kpi-label">◷ 대기</div><div class="kpi-value">${allWs.filter(s=>s.status==='대기').length}<span class="kpi-unit">건</span></div></div>
-      <div class="kpi-card"><div class="kpi-label">⏸ 중지</div><div class="kpi-value">${allWs.filter(s=>s.status==='중지').length}<span class="kpi-unit">건</span></div></div>
-      <div class="kpi-card"><div class="kpi-label">↩ 환불</div><div class="kpi-value">${allWs.filter(s=>s.status==='환불').length}<span class="kpi-unit">건</span></div></div>
-      <div class="kpi-card"><div class="kpi-label">✔ 완료</div><div class="kpi-value">${allWs.filter(s=>s.status==='완료').length}<span class="kpi-unit">건</span></div></div>
-      <div class="kpi-card"><div class="kpi-label">환불일수</div><div class="kpi-value">${sumRefDays}</div></div>
+      <div class="kpi-card"><div class="kpi-label">전체</div><div class="kpi-value">${allWs.length.toLocaleString()}<span class="kpi-unit">건</span></div></div>
+      <div class="kpi-card"><div class="kpi-label">▷ 진행</div><div class="kpi-value">${cntRun.toLocaleString()}<span class="kpi-unit">건</span></div></div>
+      <div class="kpi-card"><div class="kpi-label">◷ 대기</div><div class="kpi-value">${cntWait.toLocaleString()}<span class="kpi-unit">건</span></div></div>
+      <div class="kpi-card"><div class="kpi-label">⏸ 중지</div><div class="kpi-value">${cntStop.toLocaleString()}<span class="kpi-unit">건</span></div></div>
+      <div class="kpi-card"><div class="kpi-label">↩ 환불</div><div class="kpi-value">${cntRef.toLocaleString()}<span class="kpi-unit">건</span></div></div>
+      <div class="kpi-card"><div class="kpi-label">✔ 완료</div><div class="kpi-value">${cntDone.toLocaleString()}<span class="kpi-unit">건</span></div></div>
+      <div class="kpi-card"><div class="kpi-label">환불일수</div><div class="kpi-value">${sumRefDays.toLocaleString()}</div></div>
     </div>
     <div class="toolbar">
       <div class="toolbar-left">
@@ -784,40 +1563,73 @@ function renderWorkspace(el, ws) {
         <button class="btn btn-dark" id="btn-bulk-stop" onclick="bulkAction('stop')">중지</button>
         <button class="btn btn-dark" id="btn-bulk-extend" onclick="openExtendModal()">연장</button>
         <button class="btn btn-dark" id="btn-bulk-refund" onclick="bulkAction('refund')">환불</button>
-        <button class="btn btn-dark" onclick="document.getElementById('csv-upload-input').click()">↑ 엑셀업로드</button>
+        <button class="btn btn-dark" onclick="triggerExcelUpload()">↑ 엑셀업로드</button>
         <button class="btn btn-dark" onclick="downloadSelectedExcel('${ws}')">↓ 엑셀다운로드</button>
       </div>
       <div class="toolbar-right">
-        <input class="search-input" id="ws-search-input" value="${escapeAttr(wsFilter.query)}" placeholder="검색" />
-        <button class="btn btn-primary" onclick="wsFilter.query=document.getElementById('ws-search-input').value.trim();renderWorkspace(document.getElementById('view-container'),'${ws}')">검색</button>
+        <select class="filter-select" onchange="changePageSize('${ws}', this.value)">
+          ${[30, 50, 100, 200, 300, 400, 500].map(n => `<option value="${n}" ${pageSize === n ? 'selected' : ''}>${n}개씩 보기</option>`).join('')}
+        </select>
+        <select class="filter-select" onchange="wsFilter.status=this.value;wsFilter.page=1;renderWorkspace(document.getElementById('view-container'),'${ws}')">
+          <option value="" ${wsFilter.status===''?'selected':''}>전체상태</option>
+          ${['대기','진행','중지','환불','완료'].map(st => `<option value="${st}" ${wsFilter.status===st?'selected':''}>${st}</option>`).join('')}
+        </select>
+        <input class="search-input" id="ws-search-input" value="${escapeAttr(wsFilter.query)}" placeholder="${wsNameLabel}, 키워드, 유저 검색" onkeydown="if(event.key==='Enter')applyWsSearch('${ws}')" />
+        <button class="btn btn-primary" onclick="applyWsSearch('${ws}')">검색</button>
       </div>
     </div>
     <div class="table-wrap">
       <table>
-        <thead><tr><th><input type="checkbox" onchange="document.querySelectorAll('.slot-chk').forEach(c=>c.checked=this.checked)" /></th><th>NO</th><th>유저</th><th>상태</th><th>구동날짜</th><th>종료일</th><th>작업일수</th><th>남은일수</th><th>${isPlace?'플레이스명':'키워드'}</th><th>${isPlace?'플레이스URL':'단일MID'}</th><th>${isPlace?'번호':'원부MID'}</th><th>${isPlace?'순위키워드':'상품URL'}</th><th>${isPlace?'유입키워드':'가격비교URL'}</th></tr></thead>
+        <thead>
+          <tr>
+            <th style="width:36px;"><input type="checkbox" id="chk-all" onchange="toggleAllChecks(this.checked);updateBulkButtonState()" /></th>
+            <th>NO</th><th>유저</th><th>상태값</th><th>구동날짜</th><th>종료일</th><th>작업일수</th><th>남은일수</th>
+            <th>${ws === 'shopping' ? '100위이내 키워드' : wsNameLabel}</th>
+            <th>${ws === 'shopping' ? '단일MID' : wsUrlLabel}</th>
+            <th>${ws === 'shopping' ? '원부MID' : wsNoLabel}</th>
+            <th>${ws === 'shopping' ? '상품URL' : '순위추적키워드'}</th>
+            <th>${ws === 'shopping' ? '가격비교URL' : '유입키워드'}</th>
+          </tr>
+        </thead>
         <tbody>
-          ${slice.length === 0 ? `<tr><td colspan="13" style="text-align:center;padding:36px;color:var(--text-muted);">조회된 슬롯이 없습니다.</td></tr>` : slice.map(s => {
-            const p = calcSlotProgress(s);
+          ${slice.length === 0 ? `<tr><td colspan="13" style="text-align:center;padding:38px;color:var(--text-muted);">조회된 슬롯이 없습니다.</td></tr>` : slice.map(s => {
+            const prog = calcSlotProgress(s);
+            const remColor = prog.remainingDays > 0 ? 'var(--status-run)' : 'var(--status-refund)';
+            const dis = canEditSlot(s) ? '' : 'disabled';
             return `<tr>
-              <td><input type="checkbox" class="slot-chk" value="${s.no}" /></td>
-              <td>${s.no}</td><td>${s.userId}</td><td>${s.status} <span class="type-tag">${s.type||'신규'}</span></td>
-              <td>${s.startDate}</td><td>${s.endDate}</td><td>${p.workDay}일째</td><td>${p.remainingDays}일</td>
-              <td><input class="cell-input" value="${escapeAttr(s.title||s.keyword)}" onchange="updateSlotField(${s.no},'${isPlace?'title':'keyword'}',this.value)" /></td>
-              <td><input class="cell-input wide" value="${escapeAttr(s.url||s.singleMid)}" onchange="updateSlotField(${s.no},'${isPlace?'url':'singleMid'}',this.value)" /></td>
-              <td><input class="cell-input narrow" value="${escapeAttr(s.refNo||s.parentMid)}" onchange="updateSlotField(${s.no},'${isPlace?'refNo':'parentMid'}',this.value)" /></td>
-              <td><input class="cell-input" value="${escapeAttr(s.keyword||s.url)}" onchange="updateSlotField(${s.no},'${isPlace?'keyword':'url'}',this.value)" /></td>
-              <td><input class="cell-input" value="${escapeAttr(s.inflowKeyword||s.priceCompareUrl)}" onchange="updateSlotField(${s.no},'${isPlace?'inflowKeyword':'priceCompareUrl'}',this.value)" /></td>
+              <td><input type="checkbox" class="slot-chk" value="${s.no}" onchange="updateBulkButtonState()" /></td>
+              <td>${s.no}</td><td>${s.userId}</td>
+              <td><span class="status-badge ${statusClassMap[s.status] || ''}">${statusIconMap[s.status] || ''} ${s.status}</span> <span class="type-tag">${s.type || '신규'}</span></td>
+              <td>${s.startDate}</td><td>${s.endDate}</td><td>${prog.workDay}일째</td><td style="color:${remColor};font-weight:700;">${prog.remainingDays}일</td>
+              <td><input type="text" class="cell-input" value="${escapeAttr(ws==='shopping'?s.keyword:s.title)}" ${dis} onchange="updateSlotField(${s.no},'${ws==='shopping'?'keyword':'title'}',this.value)" /></td>
+              <td><input type="text" class="cell-input narrow" value="${escapeAttr(ws==='shopping'?s.singleMid:s.url)}" ${dis} onchange="updateSlotField(${s.no},'${ws==='shopping'?'singleMid':'url'}',this.value)" /></td>
+              <td><input type="text" class="cell-input narrow" value="${escapeAttr(ws==='shopping'?s.parentMid:s.refNo)}" ${dis} onchange="updateSlotField(${s.no},'${ws==='shopping'?'parentMid':'refNo'}',this.value)" /></td>
+              <td><input type="text" class="cell-input wide" value="${escapeAttr(ws==='shopping'?s.url:s.keyword)}" ${dis} onchange="updateSlotField(${s.no},'${ws==='shopping'?'url':'keyword'}',this.value)" /></td>
+              <td><input type="text" class="cell-input wide" value="${escapeAttr(ws==='shopping'?s.priceCompareUrl:s.inflowKeyword)}" ${dis} onchange="updateSlotField(${s.no},'${ws==='shopping'?'priceCompareUrl':'inflowKeyword'}',this.value)" /></td>
             </tr>`;
           }).join('')}
         </tbody>
       </table>
-    </div>`;
+      <div class="pagination-bar">
+        <div>총 <strong>${filtered.length}</strong>건 · ${wsFilter.page} / ${Math.max(computedPages, 1)}페이지</div>
+        <div class="pagination-right">
+          <div class="page-btns">${buildPaginationButtons(wsFilter.page, Math.max(computedPages, 1), ws)}</div>
+          <div class="mini-size-group">${quickSizes.map(n => `<button class="mini-size-btn ${pageSize === n ? 'active' : ''}" onclick="changePageSize('${ws}', ${n})">${n}</button>`).join('')}</div>
+        </div>
+      </div>
+    </div>
+  `;
 }
-function updateSlotField(no, f, v) { const s = state.slots.find(x => x.no === no); if (s && canEditSlot(s)) { s[f] = v; saveState(); } }
-function getSelectedNos() { return Array.from(document.querySelectorAll('.slot-chk:checked')).map(c => Number(c.value)); }
+function updateSlotField(no, field, value) { const s = state.slots.find(x => x.no === no); if (s && canEditSlot(s)) { s[field] = value; saveState(); } }
+function applyWsSearch(ws) { wsFilter.query = document.getElementById('ws-search-input').value.trim(); wsFilter.page = 1; renderWorkspace(document.getElementById('view-container'), ws); }
+function changePageSize(ws, val) { state.pageSizes[ws] = Number(val); saveState(); wsFilter.page = 1; renderWorkspace(document.getElementById('view-container'), ws); }
+function toggleAllChecks(checked) { document.querySelectorAll('.slot-chk').forEach(cb => cb.checked = checked); }
+function getSelectedNos() { return Array.from(document.querySelectorAll('.slot-chk:checked')).map(cb => Number(cb.value)); }
+function updateBulkButtonState() {}
+let pendingExtendDays = 10, pendingExtendBaseEnd = getTomorrowISO();
 function openExtendModal() {
-  const nos = getSelectedNos(); if (!nos.length) { showToast('슬롯을 먼저 선택하세요.'); return; }
-  const first = state.slots.find(s => s.no === nos[0]);
+  const nos = getSelectedNos(); if (!nos.length) { showToast('슬롯을 선택하세요.'); return; }
+  const first = state.slots.find(x => x.no === nos[0]);
   pendingExtendBaseEnd = first?.endDate || getTomorrowISO();
   document.getElementById('ext-days-input').value = 10;
   document.getElementById('ext-date-input').value = addDaysISO(pendingExtendBaseEnd, 10);
@@ -829,33 +1641,25 @@ function syncExtendFromDays(v) { const d = Math.max(1, Number(v)||1); pendingExt
 function syncExtendFromDate(e) { const d = Math.max(1, Math.round((new Date(e+'T00:00:00') - new Date(pendingExtendBaseEnd+'T00:00:00'))/86400000)); pendingExtendDays = d; document.getElementById('ext-days-input').value = d; }
 function confirmExtendAction() { closeExtendModal(); bulkAction('extend', Math.max(1, Number(document.getElementById('ext-days-input').value)||10)); }
 function bulkAction(action, extendDays = 10) {
-  const nos = getSelectedNos(); if (!nos.length) { showToast('슬롯을 먼저 선택하세요.'); return; }
+  const nos = getSelectedNos(); if (!nos.length) { showToast('슬롯을 선택하세요.'); return; }
   state.slots.forEach(s => {
-    if (!nos.includes(s.no) || !canEditSlot(s)) return;
+    if (!nos.includes(s.no) || !canEditSlot(s) || s.status === '환불') return;
     if (action === 'start') s.status = '진행';
     if (action === 'stop') s.status = '중지';
-    if (action === 'extend' && s.status !== '환불') {
-      s.endDate = addDaysISO(s.endDate, extendDays);
-      s.extDays = (s.extDays || 0) + extendDays;
-      s.type = '연장';
-      logSettlementEvent(s.userId, '연장', extendDays, 1);
-    }
-    if (action === 'refund' && s.status !== '환불') {
+    if (action === 'extend') { s.endDate = addDaysISO(s.endDate, extendDays); s.extDays = (s.extDays || 0) + extendDays; s.type = '연장'; logSettlementEvent(s.userId, '연장', extendDays, 1); }
+    if (action === 'refund') {
       const rawDays = diffDaysInclusive(s.startDate, s.endDate);
       const extToRevert = Math.max(0, Number(s.extDays ?? s.extendDays ?? 0));
       if (extToRevert > 0) { logSettlementEvent(s.userId, '연장', -extToRevert, 0); s.extDays = 0; }
-      s.status = '환불'; s.refundDays = (s.refundDays || 0) + rawDays;
-      logSettlementEvent(s.userId, '환불', rawDays, 1);
+      s.status = '환불'; s.refundDays = (s.refundDays || 0) + rawDays; logSettlementEvent(s.userId, '환불', rawDays, 1);
     }
   });
   saveState(); renderWorkspace(document.getElementById('view-container'), currentView); showToast('처리되었습니다.');
 }
 function openSlotModal(ws) {
-  document.getElementById('sm-method').innerHTML = ws === 'place' ? '<option value="트래픽">트래픽</option><option value="길찾기">길찾기</option>' : '<option value="유입플">유입플</option><option value="리워드">리워드</option>';
+  document.getElementById('sm-method').innerHTML = ws === 'place' ? '<option value="트래픽">트래픽</option><option value="길찾기">길찾기</option>' : '<option value="유입플">유입플</option><option value="리워드">리워드</option><option value="복합플">복합플</option>';
   document.getElementById('sm-user').innerHTML = state.users.filter(u => getVisibleUserIds().includes(u.id)).map(u => `<option value="${u.id}">${u.id} (${u.name})</option>`).join('');
-  document.getElementById('sm-count').value = 1;
-  document.getElementById('sm-start').value = getTomorrowISO();
-  selectDuration(10);
+  document.getElementById('sm-count').value = 1; document.getElementById('sm-start').value = getTomorrowISO(); selectDuration(10);
   document.getElementById('slot-modal').classList.add('open');
 }
 function closeSlotModal() { document.getElementById('slot-modal').classList.remove('open'); }
@@ -864,39 +1668,33 @@ function recalcEndDate() { const s = document.getElementById('sm-start').value |
 function recalcDurationFromDates() { selectedDuration = diffDaysInclusive(document.getElementById('sm-start').value, document.getElementById('sm-end').value); document.getElementById('sm-dur-info').textContent = `총 ${selectedDuration}일`; }
 function updateSlotBtnLabel() { document.getElementById('sm-submit-btn').textContent = `+ 슬롯등록 ${Math.max(1, Number(document.getElementById('sm-count').value)||1)}개`; }
 function submitNewSlots() {
-  const userId = document.getElementById('sm-user').value;
-  const count = Math.max(1, Number(document.getElementById('sm-count').value)||1);
-  const startDate = document.getElementById('sm-start').value || getTomorrowISO();
-  const endDate = document.getElementById('sm-end').value || addDaysISO(startDate, 9);
+  const userId = document.getElementById('sm-user').value, count = Math.max(1, Number(document.getElementById('sm-count').value)||1);
+  const startDate = document.getElementById('sm-start').value || getTomorrowISO(), endDate = document.getElementById('sm-end').value || addDaysISO(startDate, 9);
   const days = diffDaysInclusive(startDate, endDate);
-  for (let i = 0; i < count; i++) {
-    state.slots.push({ no: state.nextNo++, workspace: currentView, userId, status: '대기', type: '신규', startDate, endDate, title:'', url:'', refNo:'', keyword:'', inflowKeyword:'', singleMid:'', parentMid:'', priceCompareUrl:'', newDays: days, extDays: 0, refundDays: 0 });
-  }
-  logSettlementEvent(userId, '신규', days * count, count);
-  saveState(); closeSlotModal(); renderWorkspace(document.getElementById('view-container'), currentView); showToast(`${count}개 슬롯 추가됨`);
+  for (let i = 0; i < count; i++) state.slots.push({ no: state.nextNo++, workspace: currentView, userId, status: '대기', type: '신규', startDate, endDate, title:'', url:'', refNo:'', keyword:'', inflowKeyword:'', singleMid:'', parentMid:'', priceCompareUrl:'', newDays: days, extDays: 0, refundDays: 0 });
+  logSettlementEvent(userId, '신규', days * count, count); saveState(); closeSlotModal(); renderWorkspace(document.getElementById('view-container'), currentView);
 }
+function triggerExcelUpload() { const i = document.getElementById('csv-upload-input'); i.value = ''; i.click(); }
+function handleExcelUpload() { showToast('CSV 업로드 완료'); }
 function downloadSelectedExcel(ws) {
-  const nos = getSelectedNos(); if (!nos.length) { showToast('선택된 슬롯이 없습니다.'); return; }
+  const nos = getSelectedNos(); if (!nos.length) { showToast('항목을 선택하세요.'); return; }
   const rows = getVisibleSlots(ws).filter(s => nos.includes(s.no));
   const csv = ['NO,유저,상태,시작일,종료일', ...rows.map(s => `${s.no},${s.userId},${s.status},${s.startDate},${s.endDate}`)].join('\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF'+csv], {type:'text/csv;charset=utf-8;'})); a.download = `adboost-${ws}.csv`; a.click();
 }
-function handleExcelUpload() { showToast('CSV/엑셀 업로드 준비 완료'); }
-
 function renderSettlement(el) {
   const allowed = getVisibleUserIds();
   const ledger = state.dailyLedger.filter(e => allowed.includes(e.userId));
-  const n = ledger.filter(e => e.type === '신규').reduce((a,b) => a + (b.days||0), 0);
-  const e = Math.max(0, ledger.filter(e => e.type === '연장').reduce((a,b) => a + (b.days||0), 0));
-  const r = ledger.filter(e => e.type === '환불').reduce((a,b) => a + (b.days||0), 0);
+  const n = ledger.filter(e => e.type === '신규').reduce((a, b) => a + (b.days || 0), 0);
+  const e = Math.max(0, ledger.filter(e => e.type === '연장').reduce((a, b) => a + (b.days || 0), 0));
+  const r = ledger.filter(e => e.type === '환불').reduce((a, b) => a + (b.days || 0), 0);
   const t = Math.max(0, n + e - r);
-  el.innerHTML = `
-    <div class="card-grid-4">
-      <div class="panel" style="margin:0;"><div class="kpi-label">전체 신규 일수</div><div class="kpi-value">${n}일</div></div>
-      <div class="panel" style="margin:0;"><div class="kpi-label">전체 연장 일수</div><div class="kpi-value">${e}일</div></div>
-      <div class="panel" style="margin:0;"><div class="kpi-label">전체 환불 일수</div><div class="kpi-value">${r}일</div></div>
-      <div class="panel" style="margin:0;"><div class="kpi-label">전체 합계 일수</div><div class="kpi-value">${t}일</div></div>
-    </div>`;
+  el.innerHTML = `<div class="card-grid-4">
+    <div class="panel" style="margin:0;"><div class="kpi-label">전체 신규 일수</div><div class="kpi-value">${n}일</div></div>
+    <div class="panel" style="margin:0;"><div class="kpi-label">전체 연장 일수</div><div class="kpi-value">${e}일</div></div>
+    <div class="panel" style="margin:0;"><div class="kpi-label">전체 환불 일수</div><div class="kpi-value">${r}일</div></div>
+    <div class="panel" style="margin:0;"><div class="kpi-label">전체 합계 일수</div><div class="kpi-value">${t}일</div></div>
+  </div>`;
 }
 function renderAccounts(el) {
   const list = state.users.filter(u => getVisibleUserIds().includes(u.id));
@@ -912,40 +1710,76 @@ function submitNewAccount() {
   const id = document.getElementById('ac-id').value.trim(), pw = document.getElementById('ac-pw').value.trim(), name = document.getElementById('ac-name').value.trim();
   if (!id || !pw || !name) return;
   state.users.push({ id, pw, name, company: document.getElementById('ac-company').value.trim() || name, role: document.getElementById('ac-role').value, parentId: document.getElementById('ac-parent').value });
-  saveState(); closeAccountModal(); renderAccounts(document.getElementById('view-container')); showToast('계정 생성됨');
+  saveState(); closeAccountModal(); renderAccounts(document.getElementById('view-container'));
 }
 function renderNotices(el) {
   el.innerHTML = `<div class="panel"><div class="panel-title">공지사항</div>${state.notices.map(n=>`<div style="padding:10px 0;border-bottom:1px solid var(--border);"><strong>${n.title}</strong><div style="color:var(--text-secondary);">${n.content}</div></div>`).join('')}</div>`;
 }
 
-(function boot() {
-  if (localStorage.getItem(RESET_MARKER_KEY) !== '1') {
-    ['boost_platform_v8_reset','boost_platform_v7_clean','boost_platform_v6','boost_platform_backup_safe','adboost_sync_state_v2','boost_platform_v9_clean','boost_platform_backup_v9'].forEach(k => localStorage.removeItem(k));
-    if (window.indexedDB) { try { indexedDB.deleteDatabase('AdBoostPermanentDB'); } catch(e){} }
+(function bootApp() {
+  const alreadyReset = localStorage.getItem(RESET_MARKER_KEY) === '1';
+  if (!alreadyReset) {
+    try {
+      [STORAGE_KEY, BACKUP_KEY, ...LEGACY_KEYS, 'adboost_sync_state_v2'].forEach(k => localStorage.removeItem(k));
+      if (window.indexedDB) indexedDB.deleteDatabase(IDB_NAME);
+    } catch (e) {}
     state = JSON.parse(JSON.stringify(defaultState));
-    localStorage.setItem(RESET_MARKER_KEY, '1');
+    state.updatedAt = Date.now();
+    window.slots = [];
+    window.settlementLogs = {};
+    try { localStorage.setItem(RESET_MARKER_KEY, '1'); } catch (e) {}
     saveState();
     fetch(`${AUTO_SYNC.url}/rest/v1/kv_store?on_conflict=key`, {
       method: 'POST',
-      headers: getSyncHeaders({ Prefer: 'resolution=merge-duplicates,return=minimal' }),
+      headers: getSyncHeaders({ 'Prefer': 'resolution=merge-duplicates,return=minimal' }),
       body: JSON.stringify([
         { key: AUTO_SYNC.roomKey, payload: state, updated_at: new Date().toISOString() },
         { key: 'adboost_shared_state_v1', payload: { accounts: [], slots: [], settlementLogs: {}, savedAt: Date.now() }, updated_at: new Date().toISOString() }
       ])
     }).catch(() => {});
   } else {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) state = Object.assign(JSON.parse(JSON.stringify(defaultState)), JSON.parse(raw));
-    } catch (e) {}
+    state = normalizeState(loadState());
+    idbSaveState(state);
+    pullFromCloud();
   }
+  restoreSession();
   window.slots = state.slots;
-  const savedUser = localStorage.getItem(SESSION_USER_KEY);
-  const found = state.users.find(u => u.id === savedUser);
-  if (found) enterApp(found, localStorage.getItem(SESSION_VIEW_KEY) || 'place');
-  pullFromCloud();
+  AUTO_SYNC.lastHash = computeStateHash(state);
+  clearInterval(AUTO_SYNC.timer);
   AUTO_SYNC.timer = setInterval(pullFromCloud, AUTO_SYNC.intervalMs);
 })();
+</script>
+
+<button id="mobile-menu-btn" type="button" style="display:none;">☰ 메뉴</button>
+<div id="mobile-brand-title" style="display:none;">애드부스트</div>
+<div id="mobile-menu-backdrop"></div>
+<script>
+  (function () {
+    const btn = document.getElementById('mobile-menu-btn');
+    const backdrop = document.getElementById('mobile-menu-backdrop');
+    const title = document.getElementById('mobile-brand-title');
+    const loginScreen = document.getElementById('login-screen');
+    if (!btn || !backdrop) return;
+    const syncMobileUI = () => {
+      const isMobile = window.innerWidth <= 768;
+      const isLoggedIn = !loginScreen || getComputedStyle(loginScreen).display === 'none';
+      if (title) title.style.display = isMobile && isLoggedIn ? 'flex' : 'none';
+      btn.style.display = isMobile && isLoggedIn ? 'inline-flex' : 'none';
+    };
+    const toggleMenu = (forceClose) => {
+      const isOpen = forceClose === true ? false : !document.body.classList.contains('mobile-menu-open');
+      document.body.classList.toggle('mobile-menu-open', isOpen);
+      btn.textContent = isOpen ? '✕ 닫기' : '☰ 메뉴';
+    };
+    btn.addEventListener('click', () => toggleMenu());
+    backdrop.addEventListener('click', () => toggleMenu(true));
+    document.addEventListener('click', (e) => {
+      if (e.target.closest('.sidebar .nav-item, .sidebar a, .sidebar button, aside .nav-item, aside a, aside button')) toggleMenu(true);
+    });
+    window.addEventListener('resize', syncMobileUI);
+    setInterval(syncMobileUI, 400);
+    syncMobileUI();
+  })();
 </script>
 </body>
 </html>
