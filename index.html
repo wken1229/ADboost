@@ -1233,17 +1233,18 @@ const STORAGE_KEY = 'boost_platform_v8_reset';
 const LEGACY_KEYS = ['boost_platform_v7_clean', 'boost_platform_v6'];
 const BACKUP_KEY = 'boost_platform_backup_safe';
 
+const RESET_MARKER_KEY = 'adboost_reset_2026_12_24_done';
 const defaultState = {
-  updatedAt: 0,
+  updatedAt: Date.now(),
   users: [
     { id: 'wken12', pw: 'wken12', name: '정지섭', company: '애드 부스트 본사', role: 'admin', parentId: null }
   ],
   pageSizes: { place: 30, shopping: 30, coupang: 30 },
-  nextNo: 15314,
+  nextNo: 1,
   slots: [],
   dailyLedger: [],
   notices: [
-    { id: 1, title: '[안내] 애드 부스트(AD BOOST) 총판·대행사 권한 및 페이지네이션(최대 500페이지) 적용', author: 'wken12', date: '2026-12-22', content: '기본 30개씩 보기 및 최대 500페이지 지원, 우측 하단 50/100/200/300/400/500 빠른 보기 버튼이 추가되었습니다.' }
+    { id: 1, title: '[안내] 애드 부스트(AD BOOST) 총판·대행사 권한 및 페이지네이션(최대 500페이지) 적용', author: 'wken12', date: '2026-12-24', content: '기존 슬롯·정산 일수 초기화 완료. 오늘부터 작업한 내역이 자동 저장됩니다.' }
   ]
 };
 
@@ -2669,22 +2670,64 @@ function addNotice() {
 
 // ==================== BOOT ====================
 (function bootApp() {
-  const hasLocalData = !!(localStorage.getItem(STORAGE_KEY) || localStorage.getItem(BACKUP_KEY));
-  if (!hasLocalData) {
-    idbLoadState().then(saved => {
-      if (saved && ((Array.isArray(saved.slots) && saved.slots.length > 0) || (Array.isArray(saved.users) && saved.users.length > 1))) {
-        state = normalizeState(saved);
-        saveState();
+  const alreadyReset = localStorage.getItem(RESET_MARKER_KEY) === '1';
+  if (!alreadyReset) {
+    try {
+      ['boost_platform_v8_reset', 'boost_platform_v7_clean', 'boost_platform_v6', 'boost_platform_backup_safe', 'adboost_sync_state_v2'].forEach(k => localStorage.removeItem(k));
+      if (window.indexedDB) {
+        const req = indexedDB.deleteDatabase('AdBoostPermanentDB');
+        req.onsuccess = () => {};
       }
-      restoreSession();
-    });
-  } else {
+    } catch (e) {}
+    state = JSON.parse(JSON.stringify(defaultState));
+    state.updatedAt = Date.now();
+    window.slots = [];
+    window.settlementLogs = {};
+    try { localStorage.setItem(RESET_MARKER_KEY, '1'); } catch (e) {}
+    const serialized = JSON.stringify(state);
+    localStorage.setItem(STORAGE_KEY, serialized);
+    localStorage.setItem(BACKUP_KEY, serialized);
     idbSaveState(state);
+    // Overwrite cloud kv_store with clean empty state once
+    if (AUTO_SYNC.enabled && AUTO_SYNC.url && AUTO_SYNC.anonKey) {
+      fetch(`${AUTO_SYNC.url}/rest/v1/kv_store?on_conflict=key`, {
+        method: 'POST',
+        headers: getSyncHeaders({ 'Prefer': 'resolution=merge-duplicates,return=minimal' }),
+        body: JSON.stringify({
+          key: AUTO_SYNC.roomKey,
+          payload: state,
+          updated_at: new Date().toISOString()
+        })
+      }).catch(() => {});
+      fetch(`${AUTO_SYNC.url}/rest/v1/kv_store?on_conflict=key`, {
+        method: 'POST',
+        headers: getSyncHeaders({ 'Prefer': 'resolution=merge-duplicates,return=minimal' }),
+        body: JSON.stringify([{
+          key: 'adboost_shared_state_v1',
+          payload: { accounts: [], slots: [], settlementLogs: {}, savedAt: Date.now(), reason: 'reset_2026_12_24' },
+          updated_at: new Date().toISOString()
+        }])
+      }).catch(() => {});
+    }
     restoreSession();
+  } else {
+    const hasLocalData = !!(localStorage.getItem(STORAGE_KEY) || localStorage.getItem(BACKUP_KEY));
+    if (!hasLocalData) {
+      idbLoadState().then(saved => {
+        if (saved && ((Array.isArray(saved.slots) && saved.slots.length > 0) || (Array.isArray(saved.users) && saved.users.length > 1))) {
+          state = normalizeState(saved);
+          saveState();
+        }
+        restoreSession();
+      });
+    } else {
+      idbSaveState(state);
+      restoreSession();
+    }
+    pullFromCloud();
   }
   window.slots = Array.isArray(state.slots) ? state.slots : [];
   AUTO_SYNC.lastHash = computeStateHash(state);
-  pullFromCloud();
   clearInterval(AUTO_SYNC.timer);
   AUTO_SYNC.timer = setInterval(pullFromCloud, AUTO_SYNC.intervalMs);
 })();
@@ -2732,6 +2775,7 @@ function addNotice() {
   (() => {
     const STORAGE_KEY = 'adboost_sync_state_v2';
     const KV_KEY = 'adboost_shared_state_v1';
+    if (localStorage.getItem('adboost_reset_2026_12_24_done') !== '1') { localStorage.removeItem(STORAGE_KEY); }
     const TAB_SESSION_KEY = 'adboost_active_tab_session';
     const POLL_INTERVAL_MS = 15000;
 
