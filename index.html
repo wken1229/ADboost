@@ -783,6 +783,7 @@ const AUTO_SYNC = {
   lastHash: '',
   hasDirtyLocal: false,
   authBlocked: false,
+  hydratedFromCloud: false,
   timer: null,
   saveTimer: null
 };
@@ -820,6 +821,11 @@ function scheduleCloudPush() {
 }
 async function pushToCloud() {
   if (!AUTO_SYNC.enabled || AUTO_SYNC.saving) return;
+  // 캐시/쿠키/저장소 삭제 직후 빈 로컬 상태가 서버 데이터를 절대 덮어쓰지 못하도록 이중 차단
+  if (!AUTO_SYNC.hydratedFromCloud) {
+    console.warn('Cloud hydration not finished yet; skipping push to protect server data.');
+    return;
+  }
   const nextHash = computeStateHash(state);
   AUTO_SYNC.saving = true;
   try {
@@ -895,6 +901,7 @@ async function pullFromCloud() {
       return;
     }
     if (!res.ok) return;
+    AUTO_SYNC.hydratedFromCloud = true;
     const rows = await res.json();
     const remote = rows && rows[0] ? rows[0].payload : null;
     if (!remote) return;
@@ -1678,9 +1685,17 @@ function addNotice() {
         localStorage.setItem(BACKUP_KEY, JSON.stringify(state));
         idbSaveState(state);
       }
+      AUTO_SYNC.hydratedFromCloud = true;
     }
   } catch (e) {
-    try { await pullFromCloud(); } catch (err) {}
+    try {
+      const idbData = await idbLoadState();
+      if (idbData) {
+        state = normalizeState(idbData);
+        window.slots = state.slots;
+      }
+      await pullFromCloud();
+    } catch (err) {}
   }
   // 1회성: 열어놓은 빈 슬롯칸(입력값 없음)만 즉시 숨김/제거 (작업 데이터는 유지)
   const ONE_TIME_EMPTY_CLEAN_KEY = 'adboost_empty_slots_hidden_once_20261224';
