@@ -712,7 +712,7 @@ function escapeAttr(val) {
 const STORAGE_KEY = 'boost_platform_v8_reset';
 const LEGACY_KEYS = ['boost_platform_v7_clean', 'boost_platform_v6'];
 const BACKUP_KEY = 'boost_platform_backup_safe';
-const RESET_MARKER_KEY = 'adboost_final_launch_2026_12_24_v5_exact_days';
+// RESET_MARKER_KEY 제거됨: 캐시 삭제 시 서버 데이터 초기화 방지
 
 const defaultState = {
   updatedAt: Date.now(),
@@ -989,11 +989,16 @@ function roleLabel(role) {
 }
 
 // ==================== AUTH ====================
-document.getElementById('login-form').addEventListener('submit', e => {
+document.getElementById('login-form').addEventListener('submit', async e => {
   e.preventDefault();
   const id = document.getElementById('login-id').value.trim();
   const pw = document.getElementById('login-pw').value.trim();
-  const found = state.users.find(u => u.id === id && u.pw === pw);
+  let found = state.users.find(u => u.id === id && u.pw === pw);
+  if (!found && AUTO_SYNC.enabled) {
+    // 캐시 삭제 직후 로그인 시 서버에서 즉시 계정을 불러온 뒤 다시 확인
+    await pullFromCloud();
+    found = state.users.find(u => u.id === id && u.pw === pw);
+  }
   if (!found) {
     document.getElementById('login-error').textContent = '아이디 또는 비밀번호가 일치하지 않습니다.';
     return;
@@ -1607,37 +1612,23 @@ function addNotice() {
   renderNotices(document.getElementById('view-container'));
 }
 
-// ==================== BOOT (CLEAN RESET ONCE) ====================
-(function bootApp() {
-  if (localStorage.getItem(RESET_MARKER_KEY) !== '1') {
-    try {
-      ['boost_platform_v8_reset', 'boost_platform_v7_clean', 'boost_platform_v6', 'boost_platform_backup_safe', 'adboost_sync_state_v2'].forEach(k => localStorage.removeItem(k));
-      if (window.indexedDB) indexedDB.deleteDatabase('AdBoostPermanentDB');
-    } catch (e) {}
-    state = JSON.parse(JSON.stringify(defaultState));
-    state.updatedAt = Date.now();
-    window.slots = [];
-    window.settlementLogs = {};
-    localStorage.setItem(RESET_MARKER_KEY, '1');
-    const serialized = JSON.stringify(state);
-    localStorage.setItem(STORAGE_KEY, serialized);
-    localStorage.setItem(BACKUP_KEY, serialized);
-    idbSaveState(state);
-    if (AUTO_SYNC.enabled) {
-      fetch(`${AUTO_SYNC.url}/rest/v1/kv_store?on_conflict=key`, {
-        method: 'POST',
-        headers: getSyncHeaders({ 'Prefer': 'resolution=merge-duplicates,return=minimal' }),
-        body: JSON.stringify([{ key: AUTO_SYNC.roomKey, payload: state, updated_at: new Date().toISOString() }])
-      }).catch(() => {});
-    }
-    restoreSession();
-  } else {
-    idbSaveState(state);
-    restoreSession();
-    pullFromCloud();
-  }
+// ==================== BOOT (CLOUD-FIRST PERMANENT STORAGE) ====================
+(async function bootApp() {
+  // 캐시/쿠키/localStorage를 삭제해도 서버(Supabase) 데이터를 절대 덮어쓰지 않고 최우선으로 복구
   window.slots = Array.isArray(state.slots) ? state.slots : [];
   AUTO_SYNC.lastHash = computeStateHash(state);
+  restoreSession();
+  try {
+    await pullFromCloud();
+  } catch (e) {}
+  // 클라우드 복구 후 세션이 있다면 화면을 최신 데이터로 다시 그림
+  if (currentUser) {
+    const refreshedUser = state.users.find(u => u.id === currentUser.id);
+    if (refreshedUser) currentUser = refreshedUser;
+    switchView(currentView);
+  } else {
+    restoreSession();
+  }
   clearInterval(AUTO_SYNC.timer);
   AUTO_SYNC.timer = setInterval(pullFromCloud, AUTO_SYNC.intervalMs);
 })();
