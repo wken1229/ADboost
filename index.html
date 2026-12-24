@@ -2668,6 +2668,7 @@ function addNotice() {
   (() => {
     const STORAGE_KEY = 'adboost_sync_state_v2';
     const KV_KEY = 'adboost_shared_state';
+    const TAB_SESSION_KEY = 'adboost_active_tab_session';
     const SESSION_KEYS = [
       'adboost_session',
       'adboost_auth',
@@ -2721,6 +2722,16 @@ function addNotice() {
       entry.totalDays = Math.max(0, entry.newDays + entry.extendDays + entry.refundDays);
       entry.updatedAt = Date.now();
       return entry;
+    }
+
+    function syncTotalDaysDisplay() {
+      const entry = recalcTotalDays(getKstDateKey());
+      const totalEls = document.querySelectorAll(
+        '[data-settlement="total"], #total-days, #summary-total-days, .total-days-value'
+      );
+      totalEls.forEach(el => {
+        el.textContent = String(entry.totalDays);
+      });
     }
 
     function mergeSettlementLogs(localLogs = {}, remoteLogs = {}) {
@@ -2783,6 +2794,7 @@ function addNotice() {
       if (typeof window.renderSettlementLogs === 'function') window.renderSettlementLogs();
       if (typeof window.renderSlots === 'function') window.renderSlots();
       if (typeof window.renderAll === 'function') window.renderAll();
+      syncTotalDaysDisplay();
     }
 
     window.AdboostSettlement = {
@@ -2819,6 +2831,7 @@ function addNotice() {
         refreshUI();
         savePersistentState('extend_slot');
       },
+      // 환불은 refundDays만 증가시키고 newDays/extendDays는 건드리지 않음 (합계 일수는 recalcTotalDays로 반영)
       onRefundSlot(slot, refundDays, dateKey = getKstDateKey()) {
         const days = Math.max(0, Number(refundDays || 0));
         if (slot) {
@@ -2831,6 +2844,11 @@ function addNotice() {
         recalcTotalDays(dateKey);
         refreshUI();
         savePersistentState('refund_slot');
+      },
+      recalcAllNow() {
+        const logs = getLogsStore();
+        Object.keys(logs).forEach(k => recalcTotalDays(k));
+        refreshUI();
       },
       async hydrateFromRemote(remoteSnapshot) {
         let localSnapshot = null;
@@ -2859,7 +2877,21 @@ function addNotice() {
       saveNow: savePersistentState
     };
 
-    // 창/탭 이탈 시 로그인 세션만 삭제 (슬롯·계정·정산 백업은 유지)
+    // 환불 버튼 클릭 시 신규·연장은 건드리지 않고 합계 일수만 재계산·저장
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('button, a');
+      if (!btn) return;
+      const txt = (btn.textContent || '').trim();
+      const cls = (btn.className || '').toString();
+      if (txt.includes('환불') || cls.includes('refund')) {
+        setTimeout(() => {
+          window.AdboostSettlement.recalcAllNow();
+          savePersistentState('refund_click_recalc');
+        }, 150);
+      }
+    });
+
+    // --- 창/탭을 닫을 때만 로그인 세션 초기화 (슬롯·계정·정산 백업은 유지) ---
     function clearPersistedAuth() {
       try { sessionStorage.clear(); } catch () {}
       try {
@@ -2892,17 +2924,19 @@ function addNotice() {
       document.body.classList.remove('mobile-menu-open', 'logged-in');
     }
 
+    // 창이나 탭을 닫을 때만 세션 비우기 (visibilitychange는 제외해서 탭 전환만으론 로그아웃 안 됨)
     window.addEventListener('pagehide', clearPersistedAuth);
     window.addEventListener('beforeunload', clearPersistedAuth);
+
     window.addEventListener('pageshow', (event) => {
-      if (event.persisted) {
+      if (event.persisted && sessionStorage.getItem(TAB_SESSION_KEY) !== '1') {
         clearPersistedAuth();
         showLoginScreen();
       }
     });
 
     document.addEventListener('DOMContentLoaded', () => {
-      if (sessionStorage.getItem('adboost_active_tab_session') !== '1') {
+      if (sessionStorage.getItem(TAB_SESSION_KEY) !== '1') {
         clearPersistedAuth();
         showLoginScreen();
       }
@@ -2911,7 +2945,7 @@ function addNotice() {
     document.addEventListener('submit', (e) => {
       const form = e.target;
       if (form && (form.closest('#login-screen') || form.id === 'login-form')) {
-        try { sessionStorage.setItem('adboost_active_tab_session', '1'); } catch (_) {}
+        try { sessionStorage.setItem(TAB_SESSION_KEY, '1'); } catch (_) {}
       }
     });
 
