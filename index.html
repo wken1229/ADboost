@@ -890,7 +890,7 @@ function mergeStatesBidirectional(localState, remoteState) {
 async function pullFromCloud() {
   if (!AUTO_SYNC.enabled || AUTO_SYNC.saving || isUserTypingInTable()) return;
   try {
-    const res = await fetch(`${AUTO_SYNC.url}/rest/v1/kv_store?key=eq.${encodeURIComponent(AUTO_SYNC.roomKey)}&select=payload&_t=${Date.now()}`, {
+    const res = await fetch(`${AUTO_SYNC.url}/rest/v1/kv_store?select=payload&key=eq.${encodeURIComponent(AUTO_SYNC.roomKey)}`, {
       method: 'GET',
       headers: getSyncHeaders(),
       cache: 'no-store'
@@ -1676,7 +1676,7 @@ function addNotice() {
   AUTO_SYNC.lastHash = computeStateHash(state);
   restoreSession();
   try {
-    const res = await fetch(`${AUTO_SYNC.url}/rest/v1/kv_store?key=eq.${encodeURIComponent(AUTO_SYNC.roomKey)}&select=payload&_t=${Date.now()}`, {
+    const res = await fetch(`${AUTO_SYNC.url}/rest/v1/kv_store?select=payload&key=eq.${encodeURIComponent(AUTO_SYNC.roomKey)}`, {
       method: 'GET',
       headers: getSyncHeaders(),
       cache: 'no-store'
