@@ -1244,7 +1244,7 @@ const defaultState = {
   slots: [],
   dailyLedger: [],
   notices: [
-    { id: 1, title: '[안내] 애드 부스트(AD BOOST) 총판·대행사 권한 및 페이지네이션(최대 500페이지) 적용', author: 'wken12', date: '2026-12-24', content: '기존 슬롯 및 정산 일수 초기화 완료. 전체 합계 일수는 신규·연장 일수만 합산(환불 제외)됩니다.' }
+    { id: 1, title: '[안내] 애드 부스트(AD BOOST) 총판·대행사 권한 및 페이지네이션(최대 500페이지) 적용', author: 'wken12', date: '2026-12-24', content: '기존 슬롯 및 정산 일수 초기화 완료. 전체 합계 일수는 신규 + 연장 - 환불 일수로 자동 차감 계산됩니다.' }
   ]
 };
 
@@ -1721,7 +1721,7 @@ function renderDashboard(el) {
   const adminNew = allDateLedger.filter(e => e.type === '신규').reduce((a, b) => a + (b.days || 0), 0);
   const adminExt = allDateLedger.filter(e => e.type === '연장').reduce((a, b) => a + (b.days || 0), 0);
   const adminRef = allDateLedger.filter(e => e.type === '환불').reduce((a, b) => a + (b.days || 0), 0);
-  const adminTotal = adminNew + adminExt;
+  const adminTotal = Math.max(0, adminNew + adminExt - adminRef);
   const adminSlotCnt = allDateLedger.filter(e => e.type === '신규').reduce((a, b) => a + (b.count || 0), 0);
 
   const allSlots = getVisibleSlots().filter(s => (s.createdDate || s.startDate) === targetDate || s.startDate === targetDate);
@@ -2364,7 +2364,7 @@ function renderSettlement(el) {
   const allNewDays = targetLedger.filter(e => e.type === '신규').reduce((a, b) => a + (b.days || 0), 0);
   const allExtDays = targetLedger.filter(e => e.type === '연장').reduce((a, b) => a + (b.days || 0), 0);
   const allRefDays = targetLedger.filter(e => e.type === '환불').reduce((a, b) => a + (b.days || 0), 0);
-  const allTotal = allNewDays + allExtDays;
+  const allTotal = Math.max(0, allNewDays + allExtDays - allRefDays);
 
   const dailyMap = {};
   scopedLedger.forEach(item => {
@@ -2406,7 +2406,7 @@ function renderSettlement(el) {
     const eCnt = eList.reduce((a, b) => a + (b.count || 0), 0);
     const r = rList.reduce((a, b) => a + (b.days || 0), 0);
     const rCnt = rList.reduce((a, b) => a + (b.count || 0), 0);
-    return { u, cnt: nCnt, n, nCnt, e, eCnt, r, rCnt, t: n + e };
+    return { u, cnt: nCnt, n, nCnt, e, eCnt, r, rCnt, t: Math.max(0, n + e - r) };
   });
 
   el.innerHTML = `
@@ -2449,7 +2449,7 @@ function renderSettlement(el) {
               ? (dailyRows.length === 0
                 ? `<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--text-muted);">해당 날짜의 정산 기록이 없습니다.</td></tr>`
                 : dailyRows.map(r => {
-                    const tot = r.newDays + r.extDays;
+                    const tot = Math.max(0, r.newDays + r.extDays - r.refDays);
                     return `<tr>
                       <td><strong>${r.date}</strong> <span style="color:var(--text-muted);">(${r.weekday})</span></td>
                       <td style="color:var(--status-run);"><strong>${r.newDays}일</strong></td>
@@ -2459,7 +2459,7 @@ function renderSettlement(el) {
                     </tr>`;
                   }).join(''))
               : wdRows.map(r => {
-                  const tot = r.newDays + r.extDays;
+                  const tot = Math.max(0, r.newDays + r.extDays - r.refDays);
                   return `<tr>
                     <td><strong>${r.weekday}요일</strong></td>
                     <td style="color:var(--status-run);"><strong>${r.newDays}일</strong></td>
@@ -2828,7 +2828,8 @@ function addNotice() {
 
       const nVal = Math.max(0, parseDays(newEl));
       const eVal = Math.max(0, parseDays(extEl));
-      const sumDays = nVal + eVal;
+      const rVal = Math.max(0, parseDays(refEl));
+      const sumDays = Math.max(0, nVal + eVal - rVal);
 
       const numberSpan = totEl.querySelector('span, strong, b');
       if (numberSpan && /^-?\d+$/.test((numberSpan.textContent || '').trim())) {
@@ -2882,7 +2883,7 @@ function addNotice() {
       entry.newDays = Number(entry.newDays || 0);
       entry.extendDays = Number(entry.extendDays || 0);
       entry.refundDays = Number(entry.refundDays || 0);
-      entry.totalDays = entry.newDays + entry.extendDays;
+      entry.totalDays = Math.max(0, entry.newDays + entry.extendDays - entry.refundDays);
       if (touchTime) entry.updatedAt = Date.now();
       return entry;
     }
@@ -2907,7 +2908,7 @@ function addNotice() {
           newDays,
           extendDays,
           refundDays,
-          totalDays: Math.max(0, newDays + extendDays),
+          totalDays: Math.max(0, newDays + extendDays - refundDays),
           updatedAt: Number(pick?.updatedAt || Date.now())
         };
       }
@@ -3248,7 +3249,7 @@ function addNotice() {
         }
       }
 
-      const totalSum = newSum + extSum;
+      const totalSum = Math.max(0, newSum + extSum - refundSum);
       const totEl = findCardValueEl('전체 합계 일수');
       if (!totEl) return;
 
