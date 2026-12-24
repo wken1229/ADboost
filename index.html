@@ -2664,6 +2664,260 @@ function addNotice() {
     syncMobileUI();
   })();
 </script>
+<script>
+  (() => {
+    const STORAGE_KEY = 'adboost_sync_state_v2';
+    const KV_KEY = 'adboost_shared_state';
+    const SESSION_KEYS = [
+      'adboost_session',
+      'adboost_auth',
+      'adboost_user',
+      'currentUser',
+      'loggedInUser',
+      'sessionUser'
+    ];
+
+    function getKstDateKey(date = new Date()) {
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Seoul',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      }).formatToParts(date);
+      const y = parts.find(p => p.type === 'year')?.value;
+      const m = parts.find(p => p.type === 'month')?.value;
+      const d = parts.find(p => p.type === 'day')?.value;
+      return `${y}-${m}-${d}`;
+    }
+
+    function getLogsStore() {
+      if (typeof window.settlementLogs === 'object' && window.settlementLogs !== null) {
+        return window.settlementLogs;
+      }
+      window.settlementLogs = {};
+      return window.settlementLogs;
+    }
+
+    function ensureLog(dateKey = getKstDateKey()) {
+      const logs = getLogsStore();
+      if (!logs[dateKey]) {
+        logs[dateKey] = {
+          newDays: 0,
+          extendDays: 0,
+          refundDays: 0,
+          totalDays: 0,
+          updatedAt: Date.now()
+        };
+      }
+      return logs[dateKey];
+    }
+
+    // 신규 + 연장 + 환불을 모두 합산해 총 합계 일수에 반영
+    function recalcTotalDays(dateKey = getKstDateKey()) {
+      const entry = ensureLog(dateKey);
+      entry.newDays = Number(entry.newDays || 0);
+      entry.extendDays = Number(entry.extendDays || 0);
+      entry.refundDays = Number(entry.refundDays || 0);
+      entry.totalDays = Math.max(0, entry.newDays + entry.extendDays + entry.refundDays);
+      entry.updatedAt = Date.now();
+      return entry;
+    }
+
+    function mergeSettlementLogs(localLogs = {}, remoteLogs = {}) {
+      const merged = { ...(remoteLogs || {}) };
+      for (const [dateKey, lEntry] of Object.entries(localLogs || {})) {
+        const rEntry = merged[dateKey];
+        if (!rEntry || Number(lEntry?.updatedAt || 0) >= Number(rEntry?.updatedAt || 0)) {
+          const newDays = Number(lEntry?.newDays || 0);
+          const extendDays = Number(lEntry?.extendDays || 0);
+          const refundDays = Number(lEntry?.refundDays || 0);
+          merged[dateKey] = {
+            newDays,
+            extendDays,
+            refundDays,
+            totalDays: Math.max(0, newDays + extendDays + refundDays),
+            updatedAt: Number(lEntry?.updatedAt || Date.now())
+          };
+        }
+      }
+      return merged;
+    }
+
+    async function savePersistentState(reason = 'sync') {
+      const logs = getLogsStore();
+      Object.keys(logs).forEach(k => recalcTotalDays(k));
+
+      const snapshot = {
+        accounts: Array.isArray(window.accounts) ? window.accounts : [],
+        slots: Array.isArray(window.slots) ? window.slots : [],
+        settlementLogs: logs,
+        savedAt: Date.now(),
+        reason
+      };
+
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
+      } catch (_) {}
+
+      if (typeof window.pushKvStore === 'function') {
+        try {
+          await window.pushKvStore(KV_KEY, snapshot);
+        } catch () {}
+      } else if (typeof window.SYNC_CONFIG === 'object' && window.SYNC_CONFIG?.url && window.SYNC_CONFIG?.key) {
+        try {
+          await fetch(`${window.SYNC_CONFIG.url}/rest/v1/kv_store?on_conflict=key`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              apikey: window.SYNC_CONFIG.key,
+              Authorization: `Bearer ${window.SYNC_CONFIG.key}`,
+              Prefer: 'resolution=merge-duplicates,return=minimal'
+            },
+            body: JSON.stringify([{ key: KV_KEY, value: snapshot }])
+          });
+        } catch () {}
+      }
+    }
+
+    function refreshUI() {
+      if (typeof window.renderSettlementLogs === 'function') window.renderSettlementLogs();
+      if (typeof window.renderSlots === 'function') window.renderSlots();
+      if (typeof window.renderAll === 'function') window.renderAll();
+    }
+
+    window.AdboostSettlement = {
+      onOpenSlot(slot, dateKey = getKstDateKey()) {
+        if (!slot || slot._openedLogged) return;
+        slot.openedLogged = true;
+        const days = Math.max(0, Number(slot.days ?? slot.remainingDays ?? 0));
+        const entry = ensureLog(dateKey);
+        entry.newDays += days;
+        recalcTotalDays(dateKey);
+        refreshUI();
+        savePersistentState('open_slot');
+      },
+      onStartSlot(slot, extraDays = 0, dateKey = getKstDateKey()) {
+        if (slot) {
+          slot.status = 'running';
+          slot.startedAt = slot.startedAt || new Date().toISOString();
+        }
+        const entry = ensureLog(dateKey);
+        if (Number(extraDays) > 0) entry.newDays += Number(extraDays);
+        recalcTotalDays(dateKey);
+        refreshUI();
+        savePersistentState('start_slot');
+      },
+      onExtendSlot(slot, extendDays, dateKey = getKstDateKey()) {
+        const days = Math.max(0, Number(extendDays || 0));
+        if (slot) {
+          slot.days = Number(slot.days || 0) + days;
+          slot.remainingDays = Number(slot.remainingDays || 0) + days;
+        }
+        const entry = ensureLog(dateKey);
+        entry.extendDays += days;
+        recalcTotalDays(dateKey);
+        refreshUI();
+        savePersistentState('extend_slot');
+      },
+      onRefundSlot(slot, refundDays, dateKey = getKstDateKey()) {
+        const days = Math.max(0, Number(refundDays || 0));
+        if (slot) {
+          slot.status = 'refunded';
+          slot.locked = true;
+          slot.remainingDays = Math.max(0, Number(slot.remainingDays || 0) - days);
+        }
+        const entry = ensureLog(dateKey);
+        entry.refundDays += days;
+        recalcTotalDays(dateKey);
+        refreshUI();
+        savePersistentState('refund_slot');
+      },
+      async hydrateFromRemote(remoteSnapshot) {
+        let localSnapshot = null;
+        try {
+          localSnapshot = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        } catch () {}
+
+        const localTime = Number(localSnapshot?.savedAt || 0);
+        const remoteTime = Number(remoteSnapshot?.savedAt || 0);
+
+        window.settlementLogs = mergeSettlementLogs(
+          localSnapshot?.settlementLogs || window.settlementLogs,
+          remoteSnapshot?.settlementLogs
+        );
+        if (localTime > remoteTime && localSnapshot) {
+          if (Array.isArray(localSnapshot.accounts)) window.accounts = localSnapshot.accounts;
+          if (Array.isArray(localSnapshot.slots)) window.slots = localSnapshot.slots;
+          refreshUI();
+          await savePersistentState('hydrate_local_win');
+        } else if (remoteSnapshot) {
+          if (Array.isArray(remoteSnapshot.accounts)) window.accounts = remoteSnapshot.accounts;
+          if (Array.isArray(remoteSnapshot.slots)) window.slots = remoteSnapshot.slots;
+          refreshUI();
+        }
+      },
+      saveNow: savePersistentState
+    };
+
+    // 창/탭 이탈 시 로그인 세션만 삭제 (슬롯·계정·정산 백업은 유지)
+    function clearPersistedAuth() {
+      try { sessionStorage.clear(); } catch () {}
+      try {
+        for (let i = localStorage.length - 1; i >= 0; i--) {
+          const key = localStorage.key(i);
+          if (!key) continue;
+          const lower = key.toLowerCase();
+          if (lower.includes('sync_state') || lower.includes('backup') || lower.includes('kv_store')) continue;
+          if (
+            SESSION_KEYS.includes(key) ||
+            lower.includes('session') ||
+            lower.includes('auth') ||
+            lower.includes('login') ||
+            lower.includes('user')
+          ) {
+            localStorage.removeItem(key);
+          }
+        }
+      } catch () {}
+    }
+
+    function showLoginScreen() {
+      const loginScreen =
+        document.getElementById('login-screen') ||
+        document.querySelector('.login-screen, .auth-wrapper, .login-wrapper');
+      if (loginScreen) {
+        loginScreen.classList.remove('hidden');
+        loginScreen.style.display = 'flex';
+      }
+      document.body.classList.remove('mobile-menu-open', 'logged-in');
+    }
+
+    window.addEventListener('pagehide', clearPersistedAuth);
+    window.addEventListener('beforeunload', clearPersistedAuth);
+    window.addEventListener('pageshow', (event) => {
+      if (event.persisted) {
+        clearPersistedAuth();
+        showLoginScreen();
+      }
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+      if (sessionStorage.getItem('adboost_active_tab_session') !== '1') {
+        clearPersistedAuth();
+        showLoginScreen();
+      }
+    });
+
+    document.addEventListener('submit', (e) => {
+      const form = e.target;
+      if (form && (form.closest('#login-screen') || form.id === 'login-form')) {
+        try { sessionStorage.setItem('adboost_active_tab_session', '1'); } catch (_) {}
+      }
+    });
+
+    window.AdboostSettlement.hydrateFromRemote(null);
+  })();
+</script>
 
 </body>
 </html>
