@@ -1697,17 +1697,7 @@ function addNotice() {
       await pullFromCloud();
     } catch (err) {}
   }
-  // 1회성: 열어놓은 빈 슬롯칸(입력값 없음)만 즉시 숨김/제거 (작업 데이터는 유지)
-  const ONE_TIME_EMPTY_CLEAN_KEY = 'adboost_empty_slots_hidden_once_20261224';
-  try {
-    if (!localStorage.getItem(ONE_TIME_EMPTY_CLEAN_KEY)) {
-      if (purgeOpenedEmptySlotsAuto()) {
-        saveState();
-        await pushToCloud();
-      }
-      localStorage.setItem(ONE_TIME_EMPTY_CLEAN_KEY, 'done');
-    }
-  } catch (e) {}
+  // 캐시·쿠키 삭제 시 빈 슬롯이 자동 삭제되는 현상을 방지하기 위해 자동 삭제 로직 제거됨
   // 클라우드 복구 후 세션이 있다면 화면을 최신 데이터로 다시 그림
   if (currentUser) {
     const refreshedUser = state.users.find(u => u.id === currentUser.id);
