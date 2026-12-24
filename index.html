@@ -397,539 +397,32 @@
     .modal-grid-4 { grid-template-columns: 1fr 1fr; }
     .modal-grid-2 { grid-template-columns: 1fr; }
   }
-#mobile-menu-btn,
-#mobile-menu-backdrop {
-  display: none;
-}
+  #mobile-menu-btn, #mobile-menu-backdrop { display: none; }
 
-@media (max-width: 768px) {
-  html,
-  body {
-    height: auto !important;
-    min-height: 100% !important;
-    overflow-x: hidden !important;
-    overflow-y: auto !important;
-  }
-
-  /* 로그인 화면은 원래 상태 유지 (로그인 후 화면과 겹치지 않게) /
-  #login-screen:not([style="display: none"]):not(.hidden) {
-    display: flex !important;
-    flex-direction: column-reverse !important;
-    gap: 12px !important;
-    padding: 12px !important;
-  }
-
-  /* 로그인 후 전체 컨테이너: 세로 제한 해제 */
-  .app-shell,
-  .app-layout,
-  .dashboard-layout,
-  .layout,
-  .main,
-  .main-content,
-  .content,
-  main {
-    display: block !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    min-width: 0 !important;
-    height: auto !important;
-    max-height: none !important;
-    margin-left: 0 !important;
-    padding: 62px 10px 32px !important;
-    overflow-y: visible !important;
-  }
-
-  /* 왼쪽 위 메뉴 버튼 */
-  #mobile-menu-btn {
-    display: inline-flex !important;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    position: fixed;
-    top: 10px;
-    left: 10px;
-    z-index: 10002;
-    height: 40px;
-    padding: 0 12px;
-    border-radius: 10px;
-    border: 1px solid #cbd5e1;
-    background: #ffffff;
-    color: #0f172a;
-    font-size: 13px;
-    font-weight: 700;
-    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
-    cursor: pointer;
-  }
-
-  #mobile-menu-backdrop {
-    display: none;
-    position: fixed;
-    inset: 0;
-    background: rgba(15, 23, 42, 0.35);
-    z-index: 10000;
-  }
-  body.mobile-menu-open #mobile-menu-backdrop {
-    display: block !important;
-  }
-
-  /* 작업 관리 / 운영 관리 메뉴 창 (평소 숨김, 누르면 2열로 열림) */
-  .sidebar,
-  aside {
-    display: none !important;
-    position: fixed !important;
-    top: 0 !important;
-    left: 0 !important;
-    right: 0 !important;
-    width: 100% !important;
-    max-height: 82vh !important;
-    overflow-y: auto !important;
-    z-index: 10001;
-    background: #ffffff !important;
-    padding: 60px 14px 18px !important;
-    border-bottom: 1px solid #e5e7eb !important;
-    border-radius: 0 0 18px 18px !important;
-    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18) !important;
-  }
-  body.mobile-menu-open .sidebar,
-  body.mobile-menu-open aside {
-    display: grid !important;
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 8px !important;
-  }
-
-  /* 슬롯추가 / 시작 / 중지 / 연장 / 환불 / 엑셀다운 / 엑셀업로드 2열 */
-  .toolbar,
-  .action-bar,
-  .btn-group,
-  .filter-bar,
-  .search-bar,
-  .kpi-strip,
-  .stats-row,
-  .summary-strip {
-    display: grid !important;
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 8px !important;
-    width: 100% !important;
-  }
-
-  .toolbar button,
-  .action-bar button,
-  .btn-group button,
-  .filter-bar select,
-  .filter-bar input,
-  .search-bar button,
-  .search-bar input,
-  button,
-  .btn {
-    width: 100% !important;
-    min-height: 44px !important;
-    border-radius: 10px !important;
-    font-size: 13px !important;
-    font-weight: 700 !important;
-    white-space: nowrap !important;
-    writing-mode: horizontal-tb !important;
-    box-sizing: border-box !important;
-  }
-
-  /* 슬롯칸: 가로 전체 스크롤 + 세로 제한 없음 */
-  .table-wrap,
-  .table-responsive,
-  .table-container {
-    display: block !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    height: auto !important;
-    max-height: none !important;
-    overflow-x: auto !important;
-    overflow-y: visible !important;
-    -webkit-overflow-scrolling: touch !important;
-  }
-
-  table,
-  .data-table {
-    display: table !important;
-    width: max-content !important;
-    min-width: 100% !important;
-    border-collapse: collapse !important;
-  }
-
-  table th,
-  table td {
-    white-space: nowrap !important;
-    padding: 10px 12px !important;
-    font-size: 13px !important;
-  }
-   /* 페이지네이션 버튼(«, <, 1, 2, 3, 4, >, ») 모바일에서 작게 가로 배치 */
-  .pagination,
-  .pagination-wrap,
-  .page-nav,
-  .pager,
-  [class*="pagin"] {
-    display: flex !important;
-    flex-direction: row !important;
-    flex-wrap: wrap !important;
-    align-items: center !important;
-    justify-content: center !important;
-    gap: 6px !important;
-    width: 100% !important;
-  }
-
-  .pagination button,
-  .pagination-wrap button,
-  .page-nav button,
-  .pager button,
-  [class*="pagin"] button,
-  .pagination a,
-  [class*="pagin"] a {
-    width: auto !important;
-    min-width: 34px !important;
-    height: 34px !important;
-    min-height: 34px !important;
-    padding: 0 10px !important;
-    margin: 0 !important;
-    font-size: 13px !important;
-    border-radius: 8px !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    flex: 0 0 auto !important;
-  }
   @media (max-width: 768px) {
-  /* ===== 애드부스트 모바일 최종 레이아웃 (로그인 복구 + 흰색 중앙 카드) ===== */
-  body {
-    background: #f8fafc !important;
-    color: #0f172a !important;
-    overflow-x: hidden !important;
+    html, body { height: auto !important; min-height: 100% !important; overflow-x: hidden !important; overflow-y: auto !important; }
+    .layout, .main, .content, main {
+      display: block !important; width: 100% !important; max-width: 100% !important;
+      min-width: 0 !important; height: auto !important; margin-left: 0 !important;
+      padding: 62px 10px 32px !important; overflow-y: visible !important;
+    }
+    #mobile-menu-btn {
+      display: inline-flex !important; align-items: center; justify-content: center; gap: 6px;
+      position: fixed; top: 10px; left: 10px; z-index: 10003; height: 40px; padding: 0 12px;
+      border-radius: 10px; border: 1px solid #cbd5e1; background: #ffffff; color: #0f172a;
+      font-size: 13px; font-weight: 700; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12); cursor: pointer;
+    }
+    #mobile-menu-backdrop { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.35); z-index: 10000; }
+    body.mobile-menu-open #mobile-menu-backdrop { display: block !important; }
+    .sidebar, aside {
+      display: none !important; position: fixed !important; top: 62px !important; left: 12px !important;
+      width: 220px !important; max-height: 68vh !important; overflow-y: auto !important; z-index: 10004 !important;
+      background: #ffffff !important; padding: 8px !important; border-radius: 16px !important; border: 1px solid #e2e8f0 !important;
+    }
+    body.mobile-menu-open .sidebar, body.mobile-menu-open aside { display: flex !important; flex-direction: column !important; gap: 6px !important; }
+    .toolbar, .kpi-strip { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important; width: 100% !important; }
+    .table-wrap { width: 100% !important; overflow-x: auto !important; -webkit-overflow-scrolling: touch !important; }
   }
-
-  /* 0. 로그인 화면: 숨김 상태 존중 + 흰색 카드 정중앙 배치 + 터치 정상화 /
-  #login-screen[style="display: none"],
-  #login-screen.hidden,
-  .login-screen[style*="display: none"] {
-    display: none !important;
-    pointer-events: none !important;
-  }
-
-  #login-screen:not([style*="display: none"]):not(.hidden),
-  .login-screen:not([style*="display: none"]):not(.hidden) {
-    position: fixed !important;
-    inset: 0 !important;
-    width: 100vw !important;
-    min-height: 100dvh !important;
-    margin: 0 !important;
-    padding: 24px 16px !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    overflow-y: auto !important;
-    z-index: 20000 !important;
-    background: #ffffff !important;
-    pointer-events: auto !important;
-  }
-
-  #login-screen > *,
-  .login-screen > *,
-  .login-card,
-  .login-box,
-  .auth-card {
-    position: relative !important;
-    z-index: 20001 !important;
-    width: 100% !important;
-    max-width: 400px !important;
-    margin: auto !important;
-    padding: 24px 20px !important;
-    border-radius: 20px !important;
-    background: #ffffff !important;
-    border: 1px solid #e2e8f0 !important;
-    box-shadow: 0 16px 40px rgba(15, 23, 42, 0.1) !important;
-    pointer-events: auto !important;
-  }
-
-  #login-screen input,
-  #login-screen button,
-  #login-screen select,
-  #login-screen a {
-    position: relative !important;
-    z-index: 20002 !important;
-    pointer-events: auto !important;
-    touch-action: manipulation !important;
-  }
-
-  /* 1. 왼쪽 위 구석 작은 ☰ / ✕ 버튼 */
-  #mobile-menu-btn,
-  .mobile-menu-btn {
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    position: fixed !important;
-    top: 12px !important;
-    left: 12px !important;
-    z-index: 10003 !important;
-    width: 44px !important;
-    min-width: 44px !important;
-    max-width: 44px !important;
-    height: 44px !important;
-    min-height: 44px !important;
-    padding: 0 !important;
-    margin: 0 !important;
-    border-radius: 999px !important;
-    border: 1px solid #e2e8f0 !important;
-    background: #ffffff !important;
-    color: #0f172a !important;
-    font-size: 18px !important;
-    font-weight: 800 !important;
-    line-height: 1 !important;
-    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.1) !important;
-    cursor: pointer !important;
-  }
-
-  /* 2. 상단 가운데 '애드부스트' 로고 배지 */
-  #mobile-brand-title {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    gap: 6px !important;
-    position: fixed !important;
-    top: 10px !important;
-    left: 50% !important;
-    transform: translateX(-50%) !important;
-    z-index: 10002 !important;
-    width: auto !important;
-    min-width: 148px !important;
-    height: 48px !important;
-    padding: 0 22px !important;
-    border-radius: 16px !important;
-    background: #ffffff !important;
-    border: 1px solid #e2e8f0 !important;
-    color: #0f172a !important;
-    font-size: 17px !important;
-    font-weight: 900 !important;
-    letter-spacing: -0.03em !important;
-    white-space: nowrap !important;
-    box-shadow: 0 8px 22px rgba(15, 23, 42, 0.08) !important;
-    pointer-events: none !important;
-  }
-  #mobile-brand-title::before {
-    content: "⚡";
-    font-size: 15px;
-  }
-
-  #mobile-menu-backdrop {
-    display: none;
-    position: fixed;
-    inset: 0;
-    background: rgba(15, 23, 42, 0.28);
-    z-index: 10000;
-    pointer-events: none;
-  }
-  body.mobile-menu-open #mobile-menu-backdrop {
-    display: block !important;
-    pointer-events: auto !important;
-  }
-
-  /* 3. 메뉴 열었을 때: 왼쪽 위 구석에 작게 뜨는 1열 메뉴창 */
-  .sidebar,
-  aside {
-    display: none !important;
-    position: fixed !important;
-    top: 62px !important;
-    left: 12px !important;
-    right: auto !important;
-    width: 220px !important;
-    max-width: calc(100vw - 24px) !important;
-    min-width: 0 !important;
-    height: auto !important;
-    max-height: 68vh !important;
-    overflow-y: auto !important;
-    z-index: 10004 !important;
-    background: #ffffff !important;
-    padding: 8px !important;
-    border-radius: 16px !important;
-    border: 1px solid #e2e8f0 !important;
-    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16) !important;
-    transform: none !important;
-  }
-  body.mobile-menu-open .sidebar,
-  body.mobile-menu-open aside {
-    display: flex !important;
-    flex-direction: column !important;
-    gap: 6px !important;
-  }
-  body.mobile-menu-open .sidebar a,
-  body.mobile-menu-open .sidebar button,
-  body.mobile-menu-open aside a,
-  body.mobile-menu-open aside button {
-    width: 100% !important;
-    min-height: 40px !important;
-    padding: 8px 12px !important;
-    border-radius: 10px !important;
-    border: 1px solid #e2e8f0 !important;
-    background: #f8fafc !important;
-    color: #0f172a !important;
-    font-size: 13px !important;
-    font-weight: 700 !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: flex-start !important;
-    text-align: left !important;
-    box-shadow: none !important;
-  }
-
-  /* 4. 본문 여백 */
-  .main,
-  .main-content,
-  .content,
-  main {
-    width: 100% !important;
-    max-width: 100% !important;
-    min-width: 0 !important;
-    margin-left: 0 !important;
-    padding: 72px 12px 28px !important;
-    background: #f8fafc !important;
-  }
-
-  /* 5. 통계 카드 2열 */
-  .kpi-strip,
-  .stats-row,
-  .summary-strip {
-    display: grid !important;
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 10px !important;
-    width: 100% !important;
-  }
-  .kpi-strip > *,
-  .stats-row > *,
-  .summary-strip > * {
-    border-radius: 16px !important;
-    background: #ffffff !important;
-    border: 1px solid #e2e8f0 !important;
-    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04) !important;
-    padding: 14px !important;
-  }
-
-  /* 6. 슬롯추가/시작/중지/연장/환불/엑셀다운/엑셀업로드 2열 컬러 버튼 */
-  .toolbar,
-  .action-bar,
-  .btn-group,
-  .slot-actions,
-  .filter-bar,
-  .search-bar {
-    display: grid !important;
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 10px !important;
-    width: 100% !important;
-  }
-  .toolbar button,
-  .action-bar button,
-  .btn-group button,
-  .slot-actions button,
-  .filter-bar select,
-  .filter-bar input,
-  .search-bar button,
-  .search-bar input {
-    width: 100% !important;
-    min-height: 48px !important;
-    border-radius: 14px !important;
-    font-size: 14px !important;
-    font-weight: 800 !important;
-    white-space: nowrap !important;
-    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.05) !important;
-  }
-
-  button[class*="add"],
-  button[id*="add"],
-  .btn-add {
-    background: linear-gradient(180deg, #dcfce7 0%, #bbf7d0 100%) !important;
-    color: #14532d !important;
-    border: 1px solid #86efac !important;
-  }
-  button[class*="start"],
-  .btn-start {
-    background: #ffffff !important;
-    color: #0f172a !important;
-    border: 1px solid #cbd5e1 !important;
-  }
-  button[class*="stop"],
-  .btn-stop {
-    background: #ffffff !important;
-    color: #475569 !important;
-    border: 1px solid #cbd5e1 !important;
-  }
-  button[class*="extend"],
-  .btn-extend {
-    background: linear-gradient(180deg, #fef3c7 0%, #fde68a 100%) !important;
-    color: #78350f !important;
-    border: 1px solid #fcd34d !important;
-  }
-  button[class*="refund"],
-  .btn-refund {
-    background: linear-gradient(180deg, #fee2e2 0%, #fecaca 100%) !important;
-    color: #7f1d1d !important;
-    border: 1px solid #fca5a5 !important;
-  }
-  button[class*="down"],
-  button[class*="export"],
-  .btn-export {
-    background: linear-gradient(180deg, #16a34a 0%, #15803d 100%) !important;
-    color: #ffffff !important;
-    border: 1px solid #166534 !important;
-  }
-  button[class*="up"],
-  button[class*="import"],
-  .btn-import {
-    background: linear-gradient(180deg, #dcfce7 0%, #bbf7d0 100%) !important;
-    color: #14532d !important;
-    border: 1px solid #86efac !important;
-  }
-
-  /* 7. 표 가로 스크롤 & 페이지네이션 가로 정렬 /
-  .table-wrap,
-  .table-responsive,
-  .grid-wrap {
-    width: 100% !important;
-    overflow-x: auto !important;
-    -webkit-overflow-scrolling: touch !important;
-    border-radius: 16px !important;
-    background: #ffffff !important;
-    border: 1px solid #e2e8f0 !important;
-  }
-  .pagination,
-  .pagination-wrap,
-  .page-nav,
-  .pager,
-  [class="pagin"] {
-    display: flex !important;
-    flex-direction: row !important;
-    flex-wrap: wrap !important;
-    align-items: center !important;
-    justify-content: center !important;
-    gap: 6px !important;
-    width: 100% !important;
-  }
-  .pagination button,
-  .pagination-wrap button,
-  .page-nav button,
-  .pager button,
-  [class*="pagin"] button,
-  .pagination a,
-  [class*="pagin"] a {
-    width: auto !important;
-    min-width: 34px !important;
-    height: 34px !important;
-    min-height: 34px !important;
-    padding: 0 10px !important;
-    margin: 0 !important;
-    font-size: 13px !important;
-    border-radius: 8px !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    flex: 0 0 auto !important;
-  }
-}
-
-
-
 </style>
 </head>
 <body>
@@ -1168,15 +661,12 @@
   </div>
 </div>
 
-<!-- File Upload Input (Excel/CSV) -->
 <input type="file" id="csv-upload-input" accept=".csv,.xlsx,.xls,.txt" style="display:none" onchange="handleExcelUpload(event)" />
 <div id="toast"></div>
 
 <script>
 // ==================== DATE UTILITIES ====================
-function getTodayISO() {
-  return formatDateISO(new Date());
-}
+function getTodayISO() { return formatDateISO(new Date()); }
 function getTomorrowISO() {
   const d = new Date();
   d.setDate(d.getDate() + 1);
@@ -1185,26 +675,17 @@ function getTomorrowISO() {
 function calcSlotProgress(slot) {
   const totalDays = diffDaysInclusive(slot.startDate, slot.endDate);
   const today = getTodayISO();
-  if (today < slot.startDate) {
-    return { totalDays, workDay: 0, remainingDays: totalDays, label: '익일구동 대기 (다음날 적용)' };
-  }
-  if (today > slot.endDate) {
-    return { totalDays, workDay: totalDays, remainingDays: 0, label: '종료' };
-  }
+  if (today < slot.startDate) return { totalDays, workDay: 0, remainingDays: totalDays, label: '익일구동 대기 (다음날 적용)' };
+  if (today > slot.endDate) return { totalDays, workDay: totalDays, remainingDays: 0, label: '종료' };
   const elapsed = diffDaysInclusive(slot.startDate, today);
-  const remaining = Math.max(0, totalDays - elapsed);
-  return { totalDays, workDay: elapsed, remainingDays: remaining, label: '진행중' };
+  return { totalDays, workDay: elapsed, remainingDays: Math.max(0, totalDays - elapsed), label: '진행중' };
 }
 function getWeekdayLabel(iso) {
   const days = ['일', '월', '화', '수', '목', '금', '토'];
-  const d = new Date(iso + 'T00:00:00');
-  return days[d.getDay()];
+  return days[new Date(iso + 'T00:00:00').getDay()];
 }
 function formatDateISO(d) {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 function addDaysISO(iso, days) {
   const d = new Date(iso + 'T00:00:00');
@@ -1214,8 +695,7 @@ function addDaysISO(iso, days) {
 function diffDaysInclusive(startIso, endIso) {
   const s = new Date(startIso + 'T00:00:00');
   const e = new Date(endIso + 'T00:00:00');
-  const diff = Math.round((e - s) / (1000 * 60 * 60 * 24)) + 1;
-  return Math.max(1, diff);
+  return Math.max(1, Math.round((e - s) / (1000 * 60 * 60 * 24)) + 1);
 }
 function showToast(msg) {
   const t = document.getElementById('toast');
@@ -1228,12 +708,12 @@ function escapeAttr(val) {
   return String(val || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
-// ==================== INITIAL DATA & STATE ====================
+// ==================== INITIAL DATA & STATE (RESET CLEAN) ====================
 const STORAGE_KEY = 'boost_platform_v8_reset';
 const LEGACY_KEYS = ['boost_platform_v7_clean', 'boost_platform_v6'];
 const BACKUP_KEY = 'boost_platform_backup_safe';
+const RESET_MARKER_KEY = 'adboost_final_launch_2026_12_24_v5_exact_days';
 
-const RESET_MARKER_KEY = 'adboost_final_launch_2026_12_24_v3_clean';
 const defaultState = {
   updatedAt: Date.now(),
   users: [
@@ -1244,7 +724,7 @@ const defaultState = {
   slots: [],
   dailyLedger: [],
   notices: [
-    { id: 1, title: '[안내] 애드 부스트(AD BOOST) 총판·대행사 권한 및 페이지네이션(최대 500페이지) 적용', author: 'wken12', date: '2026-12-24', content: '기존 슬롯 및 정산 일수 초기화 완료. 전체 합계 일수는 신규 + 연장 - 환불 일수로 자동 차감 계산됩니다.' }
+    { id: 1, title: '[안내] 전체 합계 일수 환불 차감 및 슬롯 초기화 완료', author: 'wken12', date: '2026-12-24', content: '기존 슬롯 및 정산 일수가 초기화되었습니다. 전체 합계 일수는 신규 + 연장 - 환불 일수로 정확히 차감됩니다.' }
   ]
 };
 
@@ -1254,6 +734,7 @@ let currentView = 'place';
 let selectedDuration = 10;
 let wsFilter = { status: '', query: '', page: 1 };
 let selectedDateFilter = getTodayISO();
+
 function setSelectedDateFilter(val) {
   selectedDateFilter = val;
   if (currentView === 'dashboard') renderDashboard(document.getElementById('view-container'));
@@ -1277,15 +758,12 @@ function normalizeState(parsed) {
 }
 
 function loadState() {
-  const keysToTry = [STORAGE_KEY, BACKUP_KEY, ...LEGACY_KEYS];
-  for (const key of keysToTry) {
+  for (const key of [STORAGE_KEY, BACKUP_KEY, ...LEGACY_KEYS]) {
     try {
       const raw = localStorage.getItem(key);
       if (raw) {
         const parsed = normalizeState(JSON.parse(raw));
-        if (key !== STORAGE_KEY) {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
-        }
+        if (key !== STORAGE_KEY) localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
         return parsed;
       }
     } catch (e) {}
@@ -1293,7 +771,7 @@ function loadState() {
   return JSON.parse(JSON.stringify(defaultState));
 }
 
-// ==================== INTERNAL AUTO SYNC (NO MANUAL BUTTONS) ====================
+// ==================== AUTO SYNC ====================
 const AUTO_SYNC = {
   enabled: true,
   url: 'https://naudhulimgqxphegukau.supabase.co',
@@ -1307,6 +785,7 @@ const AUTO_SYNC = {
   timer: null,
   saveTimer: null
 };
+window.SYNC_CONFIG = { url: AUTO_SYNC.url, key: AUTO_SYNC.anonKey };
 
 function getSyncHeaders(extra = {}) {
   return {
@@ -1316,58 +795,34 @@ function getSyncHeaders(extra = {}) {
     ...extra
   };
 }
-
 function computeStateHash(obj) {
-  try {
-    return JSON.stringify(obj);
-  } catch (e) {
-    return '';
-  }
+  try { return JSON.stringify(obj); } catch (e) { return ''; }
 }
-
 function isUserTypingInTable() {
   const active = document.activeElement;
   return !!(active && active.classList && active.classList.contains('cell-input'));
 }
-
 function updateSyncBadge(text, mode = 'neutral') {
   const b = document.getElementById('sync-badge');
   if (!b) return;
   b.textContent = text;
-  if (mode === 'ok') {
-    b.style.background = '#dcfce7';
-    b.style.color = '#166534';
-  } else if (mode === 'warn') {
-    b.style.background = '#fee2e2';
-    b.style.color = '#991b1b';
-  } else {
-    b.style.background = '#e2e8f0';
-    b.style.color = '#334155';
-  }
+  b.style.background = mode === 'ok' ? '#dcfce7' : mode === 'warn' ? '#fee2e2' : '#e2e8f0';
+  b.style.color = mode === 'ok' ? '#166534' : mode === 'warn' ? '#991b1b' : '#334155';
 }
-
 function scheduleCloudPush() {
-  if (!AUTO_SYNC.enabled || !AUTO_SYNC.url || !AUTO_SYNC.anonKey) return;
+  if (!AUTO_SYNC.enabled) return;
   clearTimeout(AUTO_SYNC.saveTimer);
-  AUTO_SYNC.saveTimer = setTimeout(() => {
-    pushToCloud();
-  }, AUTO_SYNC.saveDebounceMs);
+  AUTO_SYNC.saveTimer = setTimeout(pushToCloud, AUTO_SYNC.saveDebounceMs);
 }
-
 async function pushToCloud() {
-  if (!AUTO_SYNC.enabled || !AUTO_SYNC.url || !AUTO_SYNC.anonKey) return;
+  if (!AUTO_SYNC.enabled || AUTO_SYNC.saving) return;
   const nextHash = computeStateHash(state);
-  if (AUTO_SYNC.saving) return;
   AUTO_SYNC.saving = true;
   try {
     const res = await fetch(`${AUTO_SYNC.url}/rest/v1/kv_store?on_conflict=key`, {
       method: 'POST',
       headers: getSyncHeaders({ 'Prefer': 'resolution=merge-duplicates,return=minimal' }),
-      body: JSON.stringify({
-        key: AUTO_SYNC.roomKey,
-        payload: state,
-        updated_at: new Date().toISOString()
-      })
+      body: JSON.stringify({ key: AUTO_SYNC.roomKey, payload: state, updated_at: new Date().toISOString() })
     });
     if (res.ok) {
       AUTO_SYNC.authBlocked = false;
@@ -1376,8 +831,6 @@ async function pushToCloud() {
     } else if (res.status === 401 || res.status === 403) {
       AUTO_SYNC.authBlocked = true;
       updateSyncBadge('인증(401) 점검 필요', 'warn');
-    } else {
-      updateSyncBadge('동기화 재시도중', 'neutral');
     }
   } catch (e) {
     updateSyncBadge('오프라인(로컬 저장)', 'neutral');
@@ -1404,46 +857,29 @@ function mergeStatesBidirectional(localState, remoteState) {
   other.notices.forEach(n => noticeMap.set(n.id, n));
   base.notices.forEach(n => noticeMap.set(n.id, n));
 
-  const countsBySig = {};
-  other.dailyLedger.forEach(e => {
-    const sig = `${e.date}|${e.userId}|${e.type}|${e.days}|${e.count}`;
-    countsBySig[sig] = (countsBySig[sig] || 0) + 1;
-  });
-  const baseCountsBySig = {};
-  base.dailyLedger.forEach(e => {
-    const sig = `${e.date}|${e.userId}|${e.type}|${e.days}|${e.count}`;
-    baseCountsBySig[sig] = (baseCountsBySig[sig] || 0) + 1;
-  });
-  const finalLedger = [];
-  const allSigs = new Set([...Object.keys(countsBySig), ...Object.keys(baseCountsBySig)]);
-  allSigs.forEach(sig => {
-    const maxCnt = Math.max(countsBySig[sig] || 0, baseCountsBySig[sig] || 0);
-    const [date, userId, type, days, count] = sig.split('|');
-    for (let i = 0; i < maxCnt; i++) {
-      finalLedger.push({ date, userId, type, days: Number(days) || 0, count: Number(count) || 1 });
-    }
-  });
-
   return normalizeState({
     updatedAt: Math.max(a.updatedAt || 0, b.updatedAt || 0),
     users: Array.from(userMap.values()),
     pageSizes: Object.assign({}, other.pageSizes, base.pageSizes),
     nextNo: Math.max(a.nextNo || 1, b.nextNo || 1),
     slots: Array.from(slotMap.values()),
-    dailyLedger: finalLedger,
+    dailyLedger: (() => {
+      const seen = new Set();
+      const merged = [];
+      [...(other.dailyLedger || []), ...(base.dailyLedger || [])].forEach(e => {
+        const key = `${e.date}|${e.userId}|${e.type}|${e.days}|${e.count}|${e.slotNo || ''}|${e.ts || ''}`;
+        if (!seen.has(key)) { seen.add(key); merged.push(e); }
+      });
+      return merged;
+    })(),
     notices: Array.from(noticeMap.values())
   });
 }
 
 async function pullFromCloud() {
-  if (!AUTO_SYNC.enabled || !AUTO_SYNC.url || !AUTO_SYNC.anonKey) {
-    updateSyncBadge('로컬 저장 모드', 'neutral');
-    return;
-  }
-  if (AUTO_SYNC.saving || isUserTypingInTable()) return;
+  if (!AUTO_SYNC.enabled || AUTO_SYNC.saving || isUserTypingInTable()) return;
   try {
-    const endpoint = `${AUTO_SYNC.url}/rest/v1/kv_store?key=eq.${encodeURIComponent(AUTO_SYNC.roomKey)}&select=payload`;
-    const res = await fetch(endpoint, {
+    const res = await fetch(`${AUTO_SYNC.url}/rest/v1/kv_store?key=eq.${encodeURIComponent(AUTO_SYNC.roomKey)}&select=payload`, {
       method: 'GET',
       headers: getSyncHeaders(),
       cache: 'no-store'
@@ -1453,37 +889,24 @@ async function pullFromCloud() {
       updateSyncBadge('인증(401) 점검 필요', 'warn');
       return;
     }
-    if (!res.ok) throw new Error('HTTP ' + res.status);
+    if (!res.ok) return;
     const rows = await res.json();
     const remote = rows && rows[0] ? rows[0].payload : null;
     if (!remote) return;
-
     const normalizedRemote = normalizeState(remote);
     const merged = mergeStatesBidirectional(state, normalizedRemote);
     const mergedHash = computeStateHash(merged);
-    const currentHash = computeStateHash(state);
-    const remoteHash = computeStateHash(normalizedRemote);
-
-    if (mergedHash !== currentHash) {
+    if (mergedHash !== computeStateHash(state)) {
       state = merged;
-      state.updatedAt = Math.max(state.updatedAt || 0, normalizedRemote.updatedAt || 0);
+      window.slots = state.slots;
       AUTO_SYNC.lastHash = mergedHash;
-      const serialized = JSON.stringify(state);
-      localStorage.setItem(STORAGE_KEY, serialized);
-      localStorage.setItem(BACKUP_KEY, serialized);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      localStorage.setItem(BACKUP_KEY, JSON.stringify(state));
       idbSaveState(state);
       if (currentUser) switchView(currentView);
-      if (mergedHash !== remoteHash) {
-        scheduleCloudPush();
-      }
-    } else {
-      AUTO_SYNC.lastHash = currentHash;
     }
-    AUTO_SYNC.authBlocked = false;
     updateSyncBadge('실시간 동기화됨', 'ok');
-  } catch (e) {
-    updateSyncBadge(AUTO_SYNC.authBlocked ? '인증(401) 점검 필요' : '오프라인(로컬 저장)', AUTO_SYNC.authBlocked ? 'warn' : 'neutral');
-  }
+  } catch (e) {}
 }
 
 function saveState() {
@@ -1495,133 +918,77 @@ function saveState() {
     window.slots = Array.isArray(state.slots) ? state.slots : [];
     idbSaveState(state);
     scheduleCloudPush();
-  } catch (e) {
-    console.warn('저장 오류:', e);
-  }
+  } catch (e) {}
 }
 
-// IndexedDB 영구 백업
+// IndexedDB
 const IDB_NAME = 'AdBoostPermanentDB';
 const IDB_STORE = 'appState';
 function openIDB() {
   return new Promise((resolve, reject) => {
-    if (!window.indexedDB) return reject(new Error('IndexedDB not supported'));
+    if (!window.indexedDB) return reject(new Error('No IDB'));
     const req = indexedDB.open(IDB_NAME, 1);
-    req.onupgradeneeded = () => {
-      const db = req.result;
-      if (!db.objectStoreNames.contains(IDB_STORE)) {
-        db.createObjectStore(IDB_STORE);
-      }
-    };
+    req.onupgradeneeded = () => req.result.createObjectStore(IDB_STORE);
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
   });
 }
 function idbSaveState(data) {
-  openIDB().then(db => {
-    const tx = db.transaction(IDB_STORE, 'readwrite');
-    tx.objectStore(IDB_STORE).put(JSON.parse(JSON.stringify(data)), 'latest');
-  }).catch(() => {});
+  openIDB().then(db => db.transaction(IDB_STORE, 'readwrite').objectStore(IDB_STORE).put(JSON.parse(JSON.stringify(data)), 'latest')).catch(() => {});
 }
 function idbLoadState() {
-  return openIDB().then(db => new Promise((resolve) => {
-    const tx = db.transaction(IDB_STORE, 'readonly');
-    const req = tx.objectStore(IDB_STORE).get('latest');
-    req.onsuccess = () => resolve(req.result || null);
-    req.onerror = () => resolve(null);
+  return openIDB().then(db => new Promise(res => {
+    const req = db.transaction(IDB_STORE, 'readonly').objectStore(IDB_STORE).get('latest');
+    req.onsuccess = () => res(req.result || null);
+    req.onerror = () => res(null);
   })).catch(() => null);
 }
 
-function flushPendingInputs() {
-  try {
-    const active = document.activeElement;
-    if (active && active.classList && active.classList.contains('cell-input')) {
-      active.dispatchEvent(new Event('change'));
-    }
-  } catch (e) {}
-  saveState();
-}
-window.addEventListener('beforeunload', flushPendingInputs);
-window.addEventListener('pagehide', flushPendingInputs);
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'hidden') flushPendingInputs();
-  else if (document.visibilityState === 'visible') pullFromCloud();
-});
-window.addEventListener('focus', () => pullFromCloud());
-
-window.addEventListener('storage', (e) => {
-  if (e.key === STORAGE_KEY && e.newValue) {
-    try {
-      state = normalizeState(JSON.parse(e.newValue));
-      window.slots = Array.isArray(state.slots) ? state.slots : [];
-  AUTO_SYNC.lastHash = computeStateHash(state);
-      if (currentUser) switchView(currentView);
-    } catch (err) {}
-  }
-});
-
-function logSettlementEvent(userId, type, days, count = 1, date = getTodayISO()) {
+function logSettlementEvent(userId, type, days, count = 1, date = getTodayISO(), slotNo = null) {
   if (!Array.isArray(state.dailyLedger)) state.dailyLedger = [];
-  state.dailyLedger.push({ date, userId, type, days: Number(days) || 0, count: Number(count) || 1 });
+  state.dailyLedger.push({ date, userId, type, days: Number(days) || 0, count: Number(count) || 1, slotNo, ts: Date.now() + Math.random() });
 }
 
-// ==================== PERMISSION & HIERARCHY HELPERS ====================
+// ==================== PERMISSIONS ====================
 function getDescendantUserIds(rootId) {
-  const result = [rootId];
-  const queue = [rootId];
+  const result = [rootId], queue = [rootId];
   while (queue.length) {
     const pid = queue.shift();
-    state.users.filter(u => u.parentId === pid).forEach(child => {
-      if (!result.includes(child.id)) {
-        result.push(child.id);
-        queue.push(child.id);
-      }
+    state.users.filter(u => u.parentId === pid).forEach(c => {
+      if (!result.includes(c.id)) { result.push(c.id); queue.push(c.id); }
     });
   }
   return result;
 }
-
 function getVisibleUserIds() {
   if (!currentUser) return [];
   if (currentUser.role === 'admin') return state.users.map(u => u.id);
   if (currentUser.role === 'distributor' || currentUser.role === 'agency') {
     const allowed = new Set(getDescendantUserIds(currentUser.id));
-    return state.users
-      .filter(u => allowed.has(u.id) && !(currentUser.role === 'agency' && u.role === 'distributor') && u.role !== 'admin')
-      .map(u => u.id);
+    return state.users.filter(u => allowed.has(u.id) && !(currentUser.role === 'agency' && u.role === 'distributor') && u.role !== 'admin').map(u => u.id);
   }
   return [currentUser.id];
 }
-
 function canEditSlot(slot) {
   if (!currentUser || !slot) return false;
   if (currentUser.role === 'admin') return true;
-  if (currentUser.role === 'distributor') {
-    return getDescendantUserIds(currentUser.id).includes(slot.userId);
-  }
+  if (currentUser.role === 'distributor') return getDescendantUserIds(currentUser.id).includes(slot.userId);
   if (currentUser.role === 'agency') {
     if (slot.userId === currentUser.id) return true;
-    const subIds = getDescendantUserIds(currentUser.id);
-    if (!subIds.includes(slot.userId)) return false;
     const owner = state.users.find(u => u.id === slot.userId);
-    return owner && owner.role === 'user';
+    return getDescendantUserIds(currentUser.id).includes(slot.userId) && owner && owner.role === 'user';
   }
   return slot.userId === currentUser.id;
 }
-
 function getVisibleSlots(workspace = null) {
   const allowed = getVisibleUserIds();
   return state.slots.filter(s => allowed.includes(s.userId) && (!workspace || s.workspace === workspace));
 }
-
 function roleLabel(role) {
-  if (role === 'admin') return '최고 관리자';
-  if (role === 'distributor') return '총판';
-  if (role === 'agency') return '대행사';
-  return '직광고주';
+  return role === 'admin' ? '최고 관리자' : role === 'distributor' ? '총판' : role === 'agency' ? '대행사' : '직광고주';
 }
 
-// ==================== LOGIN / LOGOUT ====================
+// ==================== AUTH ====================
 document.getElementById('login-form').addEventListener('submit', e => {
   e.preventDefault();
   const id = document.getElementById('login-id').value.trim();
@@ -1639,47 +1006,30 @@ const SESSION_VIEW_KEY = 'adboost_session_view';
 
 function enterApp(user, initialView) {
   currentUser = user;
-  try {
-    localStorage.setItem(SESSION_USER_KEY, user.id);
-  } catch (e) {}
+  localStorage.setItem(SESSION_USER_KEY, user.id);
   document.getElementById('login-screen').style.display = 'none';
   document.getElementById('app').style.display = 'block';
   document.getElementById('sb-user-name').textContent = `${user.id} (${user.name})`;
   document.getElementById('sb-user-role').textContent = roleLabel(user.role);
   document.getElementById('topbar-date').textContent = `기본 시작일(익일): ${getTomorrowISO()}`;
   const validViews = ['place', 'shopping', 'settlement', 'accounts', 'notices'];
-  const targetView = validViews.includes(initialView) ? initialView : 'place';
-  switchView(targetView);
+  switchView(validViews.includes(initialView) ? initialView : 'place');
 }
-
 function restoreSession() {
-  try {
-    const savedId = localStorage.getItem(SESSION_USER_KEY);
-    if (!savedId) return;
-    const found = state.users.find(u => u.id === savedId);
-    if (!found) {
-      localStorage.removeItem(SESSION_USER_KEY);
-      localStorage.removeItem(SESSION_VIEW_KEY);
-      return;
-    }
-    const savedView = localStorage.getItem(SESSION_VIEW_KEY) || 'place';
-    enterApp(found, savedView);
-  } catch (e) {}
+  const savedId = localStorage.getItem(SESSION_USER_KEY);
+  if (!savedId) return;
+  const found = state.users.find(u => u.id === savedId);
+  if (!found) return;
+  enterApp(found, localStorage.getItem(SESSION_VIEW_KEY) || 'place');
 }
-
 function logout() {
   currentUser = null;
-  try {
-    localStorage.removeItem(SESSION_USER_KEY);
-    localStorage.removeItem(SESSION_VIEW_KEY);
-  } catch (e) {}
+  localStorage.removeItem(SESSION_USER_KEY);
+  localStorage.removeItem(SESSION_VIEW_KEY);
   document.getElementById('app').style.display = 'none';
   document.getElementById('login-screen').style.display = 'flex';
-  document.getElementById('login-pw').value = '';
-  document.getElementById('login-error').textContent = '';
 }
 
-// ==================== NAVIGATION ====================
 document.querySelectorAll('.nav-item').forEach(el => {
   el.addEventListener('click', () => {
     wsFilter = { status: '', query: '', page: 1 };
@@ -1689,9 +1039,7 @@ document.querySelectorAll('.nav-item').forEach(el => {
 
 function switchView(view) {
   currentView = view;
-  try {
-    if (currentUser) localStorage.setItem(SESSION_VIEW_KEY, view);
-  } catch (e) {}
+  if (currentUser) localStorage.setItem(SESSION_VIEW_KEY, view);
   document.querySelectorAll('.nav-item').forEach(el => el.classList.toggle('active', el.dataset.view === view));
   const titles = {
     dashboard: ['AD BOOST', '대시보드'],
@@ -1704,7 +1052,6 @@ function switchView(view) {
   };
   document.getElementById('topbar-eyebrow').textContent = titles[view][0];
   document.getElementById('topbar-title').textContent = titles[view][1];
-
   const container = document.getElementById('view-container');
   if (['place', 'shopping', 'coupang'].includes(view)) renderWorkspace(container, view);
   else if (view === 'settlement') renderSettlement(container);
@@ -1712,94 +1059,13 @@ function switchView(view) {
   else if (view === 'notices') renderNotices(container);
 }
 
-// ==================== DASHBOARD ====================
-function renderDashboard(el) {
-  const targetDate = selectedDateFilter || '';
-  const ledger = Array.isArray(state.dailyLedger) ? state.dailyLedger : [];
-  const allDateLedger = targetDate ? ledger.filter(e => e.date === targetDate) : ledger;
-
-  const adminNew = allDateLedger.filter(e => e.type === '신규').reduce((a, b) => a + (b.days || 0), 0);
-  const adminExt = allDateLedger.filter(e => e.type === '연장').reduce((a, b) => a + (b.days || 0), 0);
-  const adminRef = allDateLedger.filter(e => e.type === '환불').reduce((a, b) => a + (b.days || 0), 0);
-  const adminTotal = Math.max(0, adminNew + adminExt - adminRef);
-  const adminSlotCnt = allDateLedger.filter(e => e.type === '신규').reduce((a, b) => a + (b.count || 0), 0);
-
-  const allSlots = getVisibleSlots().filter(s => (s.createdDate || s.startDate) === targetDate || s.startDate === targetDate);
-  const wsCounts = {
-    place: allSlots.filter(s => s.workspace === 'place').length,
-    shopping: allSlots.filter(s => s.workspace === 'shopping').length,
-    coupang: allSlots.filter(s => s.workspace === 'coupang').length
-  };
-
-  const scopeDesc = currentUser.role === 'admin'
-    ? '관리계정 · 전체 계정 통합 합산'
-    : currentUser.role === 'distributor'
-      ? '총판 본인 및 하위 계정 전체 합산'
-      : currentUser.role === 'agency'
-        ? '대행사 본인 및 하위 계정 합산'
-        : '직광고주 본인 계정 실적만 집계';
-
-  el.innerHTML = `
-    <div class="toolbar" style="margin-bottom:14px;">
-      <div class="toolbar-left">
-        <span style="font-size:13px;font-weight:700;color:var(--text-primary);">조회 날짜</span>
-        <input type="date" class="filter-select" value="${targetDate}" onchange="setSelectedDateFilter(this.value)" />
-        <button class="btn btn-dark" onclick="setSelectedDateFilter(getTodayISO())">오늘</button>
-        <span style="font-size:12px;color:var(--text-muted);">선택한 날짜(<strong>${targetDate}</strong>)에 작업한 내역만 표시됩니다.</span>
-      </div>
-    </div>
-
-    ${currentUser.role === 'admin' ? `
-    <div class="card-grid-4">
-      <div class="panel" style="margin:0;">
-        <div class="kpi-label">전체 슬롯</div>
-        <div class="kpi-value">${adminSlotCnt.toLocaleString()}<span class="kpi-unit">건</span></div>
-      </div>
-      <div class="panel" style="margin:0;">
-        <div class="kpi-label">신규 총 일수</div>
-        <div class="kpi-value" style="color:var(--status-run);">${adminNew.toLocaleString()}<span class="kpi-unit">일</span></div>
-      </div>
-      <div class="panel" style="margin:0;">
-        <div class="kpi-label">연장 총 일수</div>
-        <div class="kpi-value" style="color:var(--status-done);">${adminExt.toLocaleString()}<span class="kpi-unit">일</span></div>
-      </div>
-      <div class="panel" style="margin:0;">
-        <div class="kpi-label">전체 정산 합계 일수</div>
-        <div class="kpi-value" style="color:var(--accent);">${adminTotal.toLocaleString()}<span class="kpi-unit">일</span></div>
-      </div>
-    </div>
-    ` : `
-    <div class="panel" style="background:var(--bg-card);border-left:3px solid var(--accent);">
-      <div style="font-size:13px;color:var(--text-secondary);">전체 통합 일수 및 총 일수 합산은 <strong>최고 관리자 계정</strong>에서만 확인할 수 있습니다. 아래에서 본인 관리 범위의 작업 공간별 슬롯 현황을 확인하세요.</div>
-    </div>
-    `}
-
-    <div class="panel">
-      <div class="panel-title">작업 공간별 현황 (${targetDate} · ${scopeDesc})</div>
-      <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px;">
-        <div class="panel" style="margin:0;background:var(--bg-card);cursor:pointer;" onclick="switchView('place')">
-          <div style="color:var(--text-secondary);font-size:12px;margin-bottom:6px;">📍 플레이스 (트래픽 · 길찾기)</div>
-          <div style="font-size:22px;font-weight:700;">${wsCounts.place} <span style="font-size:12px;color:var(--text-muted);font-weight:400;">건 · 페이지당 ${state.pageSizes.place}개</span></div>
-        </div>
-        <div class="panel" style="margin:0;background:var(--bg-card);cursor:pointer;" onclick="switchView('shopping')">
-          <div style="color:var(--text-secondary);font-size:12px;margin-bottom:6px;">🛍️ 쇼핑 (유입플 · 리워드 · 복합플)</div>
-          <div style="font-size:22px;font-weight:700;">${wsCounts.shopping} <span style="font-size:12px;color:var(--text-muted);font-weight:400;">건 · 페이지당 ${state.pageSizes.shopping}개</span></div>
-        </div>
-      </div>
-    </div>
-  `;
-}
-
 // ==================== WORKSPACE ====================
 function buildPaginationButtons(currentPage, totalPages, ws) {
   const maxShown = Math.min(totalPages, 500);
   const pages = new Set([1, currentPage, maxShown]);
-  for (let p = currentPage - 2; p <= currentPage + 2; p++) {
-    if (p >= 1 && p <= maxShown) pages.add(p);
-  }
+  for (let p = currentPage - 2; p <= currentPage + 2; p++) if (p >= 1 && p <= maxShown) pages.add(p);
   const sorted = Array.from(pages).sort((a, b) => a - b);
-  let html = '';
-  let prev = 0;
+  let html = '', prev = 0;
   for (const p of sorted) {
     if (prev && p - prev > 1) html += `<span style="padding:0 3px;color:var(--text-muted);">…</span>`;
     html += `<button class="page-btn ${p === currentPage ? 'active' : ''}" onclick="goWsPage('${ws}', ${p})">${p}</button>`;
@@ -1807,7 +1073,6 @@ function buildPaginationButtons(currentPage, totalPages, ws) {
   }
   return html;
 }
-
 function goWsPage(ws, p) {
   wsFilter.page = Math.max(1, Math.min(500, Number(p) || 1));
   renderWorkspace(document.getElementById('view-container'), ws);
@@ -1826,11 +1091,8 @@ function renderWorkspace(el, ws) {
     if (wsFilter.status && s.status !== wsFilter.status) return false;
     if (wsFilter.query) {
       const q = wsFilter.query.toLowerCase();
-      return (s.title || '').toLowerCase().includes(q)
-        || (s.keyword || '').toLowerCase().includes(q)
-        || (s.inflowKeyword || '').toLowerCase().includes(q)
-        || (s.userId || '').toLowerCase().includes(q)
-        || String(s.no).includes(q);
+      return (s.title || '').toLowerCase().includes(q) || (s.keyword || '').toLowerCase().includes(q)
+        || (s.inflowKeyword || '').toLowerCase().includes(q) || (s.userId || '').toLowerCase().includes(q) || String(s.no).includes(q);
     }
     return true;
   }).sort((a, b) => b.no - a.no);
@@ -1846,8 +1108,6 @@ function renderWorkspace(el, ws) {
   const wsNoLabel = isPlace ? '플레이스번호' : '상품번호';
   const statusClassMap = { '진행': 'status-run', '대기': 'status-wait', '중지': 'status-stop', '환불': 'status-refund', '완료': 'status-done' };
   const statusIconMap = { '진행': '▷', '대기': '◷', '중지': '⏸', '환불': '↩', '완료': '✔' };
-
-  const quickSizes = [50, 100, 200, 300, 400, 500];
 
   el.innerHTML = `
     <div class="kpi-strip">
@@ -1871,8 +1131,8 @@ function renderWorkspace(el, ws) {
         <button class="btn btn-dark" onclick="downloadSelectedExcel('${ws}')">↓ 엑셀다운로드</button>
       </div>
       <div class="toolbar-right">
-        <select class="filter-select" onchange="changePageSize('${ws}', this.value)" title="페이지당 표시 개수">
-          ${[30, 50, 100, 200, 300, 400, 500].map(n => `<option value="${n}" ${pageSize === n ? 'selected' : ''}>${n}개씩 보기</option>`).join('')}
+        <select class="filter-select" onchange="changePageSize('${ws}', this.value)">
+          ${[30,50,100,200,300,400,500].map(n => `<option value="${n}" ${pageSize===n?'selected':''}>${n}개씩 보기</option>`).join('')}
         </select>
         <select class="filter-select" onchange="wsFilter.status=this.value;wsFilter.page=1;renderWorkspace(document.getElementById('view-container'),'${ws}')">
           <option value="" ${wsFilter.status===''?'selected':''}>전체상태</option>
@@ -1889,119 +1149,68 @@ function renderWorkspace(el, ws) {
           ${ws === 'shopping' ? `
           <tr>
             <th style="width:36px;"><input type="checkbox" id="chk-all" onchange="toggleAllChecks(this.checked);updateBulkButtonState()" /></th>
-            <th>NO</th>
-            <th>유저</th>
-            <th>상태값</th>
-            <th>구동날짜</th>
-            <th>종료일</th>
-            <th>작업일수</th>
-            <th>남은일수</th>
-            <th>100위이내 키워드</th>
-            <th>단일MID</th>
-            <th>원부MID</th>
-            <th>상품URL</th>
-            <th>가격비교URL</th>
-          </tr>
-          ` : `
+            <th>NO</th><th>유저</th><th>상태값</th><th>구동날짜</th><th>종료일</th><th>작업일수</th><th>남은일수</th>
+            <th>100위이내 키워드</th><th>단일MID</th><th>원부MID</th><th>상품URL</th><th>가격비교URL</th>
+          </tr>` : `
           <tr>
             <th style="width:36px;"><input type="checkbox" id="chk-all" onchange="toggleAllChecks(this.checked);updateBulkButtonState()" /></th>
-            <th>NO</th>
-            <th>유저</th>
-            <th>상태값</th>
-            <th>구동날짜</th>
-            <th>종료일</th>
-            <th>작업일수</th>
-            <th>남은일수</th>
-            <th>${wsNameLabel}</th>
-            <th>${wsUrlLabel}</th>
-            <th>${wsNoLabel}</th>
-            <th>순위추적키워드</th>
-            <th>유입키워드</th>
-          </tr>
-          `}
+            <th>NO</th><th>유저</th><th>상태값</th><th>구동날짜</th><th>종료일</th><th>작업일수</th><th>남은일수</th>
+            <th>${wsNameLabel}</th><th>${wsUrlLabel}</th><th>${wsNoLabel}</th><th>순위추적키워드</th><th>유입키워드</th>
+          </tr>`}
         </thead>
         <tbody>
-          ${slice.length === 0 ? `<tr><td colspan="${ws === 'shopping' ? 13 : 13}" style="text-align:center;padding:38px;color:var(--text-muted);">조회된 슬롯이 없습니다.</td></tr>` : slice.map(s => {
+          ${slice.length === 0 ? `<tr><td colspan="13" style="text-align:center;padding:38px;color:var(--text-muted);">조회된 슬롯이 없습니다.</td></tr>` : slice.map(s => {
             const prog = calcSlotProgress(s);
             const remColor = prog.remainingDays > 0 ? 'var(--status-run)' : 'var(--status-refund)';
-            const dis = canEditSlot(s) ? '' : 'disabled title="하위 대행사 세팅 수정 불가" style="opacity:0.65;cursor:not-allowed;"';
+            const dis = canEditSlot(s) ? '' : 'disabled style="opacity:0.65;cursor:not-allowed;"';
             if (ws === 'shopping') {
-              return `
-              <tr>
+              return `<tr>
                 <td><input type="checkbox" class="slot-chk" value="${s.no}" onchange="updateBulkButtonState()" /></td>
-                <td>${s.no}</td>
-                <td>${s.userId}</td>
-                <td>
-                  <span class="status-badge ${statusClassMap[s.status] || ''}">${statusIconMap[s.status] || ''} ${s.status}</span>
-                  <span class="type-tag">${s.type || '신규'}</span>
-                </td>
-                <td>${s.startDate}</td>
-                <td>${s.endDate}</td>
-                <td style="white-space:nowrap;font-weight:600;color:var(--text-primary);" title="익일구동 1일부터 시작 (${prog.label})">${prog.workDay}일째</td>
-                <td style="white-space:nowrap;font-weight:700;color:${remColor};" title="총 ${prog.totalDays}일 중 남은 일수">${prog.remainingDays}일</td>
-                <td><input type="text" class="cell-input" value="${escapeAttr(s.keyword)}" placeholder="100위이내 키워드" ${dis} oninput="updateSlotField(${s.no}, 'keyword', this.value, true)" onchange="updateSlotField(${s.no}, 'keyword', this.value)" /></td>
-                <td><input type="text" class="cell-input narrow" value="${escapeAttr(s.singleMid)}" placeholder="단일MID" ${dis} oninput="updateSlotField(${s.no}, 'singleMid', this.value, true)" onchange="updateSlotField(${s.no}, 'singleMid', this.value)" /></td>
-                <td><input type="text" class="cell-input narrow" value="${escapeAttr(s.parentMid)}" placeholder="원부MID" ${dis} oninput="updateSlotField(${s.no}, 'parentMid', this.value, true)" onchange="updateSlotField(${s.no}, 'parentMid', this.value)" /></td>
-                <td><input type="text" class="cell-input wide" value="${escapeAttr(s.url)}" placeholder="상품URL" ${dis} oninput="updateSlotField(${s.no}, 'url', this.value, true)" onchange="updateSlotField(${s.no}, 'url', this.value)" /></td>
-                <td><input type="text" class="cell-input wide" value="${escapeAttr(s.priceCompareUrl)}" placeholder="가격비교URL" ${dis} oninput="updateSlotField(${s.no}, 'priceCompareUrl', this.value, true)" onchange="updateSlotField(${s.no}, 'priceCompareUrl', this.value)" /></td>
+                <td>${s.no}</td><td>${s.userId}</td>
+                <td><span class="status-badge ${statusClassMap[s.status]||''}">${statusIconMap[s.status]||''} ${s.status}</span><span class="type-tag">${s.type||'신규'}</span></td>
+                <td>${s.startDate}</td><td>${s.endDate}</td>
+                <td style="font-weight:600;">${prog.workDay}일째</td>
+                <td style="font-weight:700;color:${remColor};">${prog.remainingDays}일</td>
+                <td><input type="text" class="cell-input" value="${escapeAttr(s.keyword)}" ${dis} onchange="updateSlotField(${s.no},'keyword',this.value)" /></td>
+                <td><input type="text" class="cell-input narrow" value="${escapeAttr(s.singleMid)}" ${dis} onchange="updateSlotField(${s.no},'singleMid',this.value)" /></td>
+                <td><input type="text" class="cell-input narrow" value="${escapeAttr(s.parentMid)}" ${dis} onchange="updateSlotField(${s.no},'parentMid',this.value)" /></td>
+                <td><input type="text" class="cell-input wide" value="${escapeAttr(s.url)}" ${dis} onchange="updateSlotField(${s.no},'url',this.value)" /></td>
+                <td><input type="text" class="cell-input wide" value="${escapeAttr(s.priceCompareUrl)}" ${dis} onchange="updateSlotField(${s.no},'priceCompareUrl',this.value)" /></td>
               </tr>`;
             }
-            return `
-            <tr>
+            return `<tr>
               <td><input type="checkbox" class="slot-chk" value="${s.no}" onchange="updateBulkButtonState()" /></td>
-              <td>${s.no}</td>
-              <td>${s.userId}</td>
-              <td>
-                <span class="status-badge ${statusClassMap[s.status] || ''}">${statusIconMap[s.status] || ''} ${s.status}</span>
-                <span class="type-tag">${s.type || '신규'}</span>
-              </td>
-              <td>${s.startDate}</td>
-              <td>${s.endDate}</td>
-              <td style="white-space:nowrap;font-weight:600;color:var(--text-primary);" title="익일구동 1일부터 시작 (${prog.label})">${prog.workDay}일째</td>
-              <td style="white-space:nowrap;font-weight:700;color:${remColor};" title="총 ${prog.totalDays}일 중 남은 일수">${prog.remainingDays}일</td>
-              <td><input type="text" class="cell-input" value="${escapeAttr(s.title)}" placeholder="${wsNameLabel} 입력" ${dis} oninput="updateSlotField(${s.no}, 'title', this.value, true)" onchange="updateSlotField(${s.no}, 'title', this.value)" /></td>
-              <td><input type="text" class="cell-input wide" value="${escapeAttr(s.url)}" placeholder="https://..." ${dis} oninput="updateSlotField(${s.no}, 'url', this.value, true)" onchange="updateSlotField(${s.no}, 'url', this.value)" /></td>
-              <td><input type="text" class="cell-input narrow" value="${escapeAttr(s.refNo)}" placeholder="번호 입력" ${dis} oninput="updateSlotField(${s.no}, 'refNo', this.value, true)" onchange="updateSlotField(${s.no}, 'refNo', this.value)" /></td>
-              <td><input type="text" class="cell-input" value="${escapeAttr(s.keyword)}" placeholder="순위추적키워드" ${dis} oninput="updateSlotField(${s.no}, 'keyword', this.value, true)" onchange="updateSlotField(${s.no}, 'keyword', this.value)" /></td>
-              <td><input type="text" class="cell-input" value="${escapeAttr(s.inflowKeyword)}" placeholder="유입키워드" ${dis} oninput="updateSlotField(${s.no}, 'inflowKeyword', this.value, true)" onchange="updateSlotField(${s.no}, 'inflowKeyword', this.value)" /></td>
+              <td>${s.no}</td><td>${s.userId}</td>
+              <td><span class="status-badge ${statusClassMap[s.status]||''}">${statusIconMap[s.status]||''} ${s.status}</span><span class="type-tag">${s.type||'신규'}</span></td>
+              <td>${s.startDate}</td><td>${s.endDate}</td>
+              <td style="font-weight:600;">${prog.workDay}일째</td>
+              <td style="font-weight:700;color:${remColor};">${prog.remainingDays}일</td>
+              <td><input type="text" class="cell-input" value="${escapeAttr(s.title)}" ${dis} onchange="updateSlotField(${s.no},'title',this.value)" /></td>
+              <td><input type="text" class="cell-input wide" value="${escapeAttr(s.url)}" ${dis} onchange="updateSlotField(${s.no},'url',this.value)" /></td>
+              <td><input type="text" class="cell-input narrow" value="${escapeAttr(s.refNo)}" ${dis} onchange="updateSlotField(${s.no},'refNo',this.value)" /></td>
+              <td><input type="text" class="cell-input" value="${escapeAttr(s.keyword)}" ${dis} onchange="updateSlotField(${s.no},'keyword',this.value)" /></td>
+              <td><input type="text" class="cell-input" value="${escapeAttr(s.inflowKeyword)}" ${dis} onchange="updateSlotField(${s.no},'inflowKeyword',this.value)" /></td>
             </tr>`;
           }).join('')}
         </tbody>
       </table>
       <div class="pagination-bar">
-        <div>총 <strong>${filtered.length}</strong>건 · ${wsFilter.page} / ${Math.max(computedPages, 1)}페이지 (최대 500페이지 지원)</div>
+        <div>총 <strong>${filtered.length}</strong>건 · ${wsFilter.page} / ${computedPages}페이지</div>
         <div class="pagination-right">
-          <div class="page-btns">
-            <button class="page-btn" onclick="goWsPage('${ws}', 1)">«</button>
-            <button class="page-btn" onclick="goWsPage('${ws}', ${wsFilter.page - 1})">‹</button>
-            ${buildPaginationButtons(wsFilter.page, Math.max(computedPages, 1), ws)}
-            <button class="page-btn" onclick="goWsPage('${ws}', ${wsFilter.page + 1})">›</button>
-            <button class="page-btn" onclick="goWsPage('${ws}', ${Math.min(500, Math.max(computedPages, 1))})">»</button>
-          </div>
-          <div class="mini-size-group" title="한 번에 보기">
-            ${quickSizes.map(n => `<button class="mini-size-btn ${pageSize === n ? 'active' : ''}" onclick="changePageSize('${ws}', ${n})">${n}</button>`).join('')}
-          </div>
+          <div class="page-btns">${buildPaginationButtons(wsFilter.page, computedPages, ws)}</div>
         </div>
       </div>
     </div>
   `;
 }
 
-function updateSlotField(no, field, value, silent = false) {
+function updateSlotField(no, field, value) {
   const slot = state.slots.find(s => s.no === no);
-  if (!slot) return;
-  if (!canEditSlot(slot)) {
-    if (!silent) {
-      showToast('권한 제한: 하위 대행사 계정이 세팅한 슬롯은 수정할 수 없습니다.');
-      renderWorkspace(document.getElementById('view-container'), currentView);
-    }
-    return;
-  }
+  if (!slot || !canEditSlot(slot)) return;
   slot[field] = value;
   saveState();
-  if (!silent) showToast(`슬롯 #${no} 저장 완료`);
+  showToast(`슬롯 #${no} 저장 완료`);
 }
-
 function applyWsSearch(ws) {
   wsFilter.query = document.getElementById('ws-search-input').value.trim();
   wsFilter.page = 1;
@@ -2012,28 +1221,17 @@ function changePageSize(ws, val) {
   saveState();
   wsFilter.page = 1;
   renderWorkspace(document.getElementById('view-container'), ws);
-  showToast(`${ws === 'place' ? '플레이스' : '쇼핑'} 표시 개수가 ${val}개로 저장되었습니다.`);
 }
-function toggleAllChecks(checked) {
-  document.querySelectorAll('.slot-chk').forEach(cb => cb.checked = checked);
-}
-function getSelectedNos() {
-  return Array.from(document.querySelectorAll('.slot-chk:checked')).map(cb => Number(cb.value));
-}
-
+function toggleAllChecks(checked) { document.querySelectorAll('.slot-chk').forEach(cb => cb.checked = checked); }
+function getSelectedNos() { return Array.from(document.querySelectorAll('.slot-chk:checked')).map(cb => Number(cb.value)); }
 function updateBulkButtonState() {
   const nos = getSelectedNos();
-  const hasRefunded = nos.some(no => {
-    const s = state.slots.find(x => x.no === no);
-    return s && s.status === '환불';
-  });
+  const hasRefunded = nos.some(no => { const s = state.slots.find(x => x.no === no); return s && s.status === '환불'; });
   ['btn-bulk-start', 'btn-bulk-stop', 'btn-bulk-extend'].forEach(id => {
     const btn = document.getElementById(id);
     if (!btn) return;
     btn.disabled = hasRefunded;
     btn.style.opacity = hasRefunded ? '0.4' : '1';
-    btn.style.cursor = hasRefunded ? 'not-allowed' : 'pointer';
-    btn.title = hasRefunded ? '환불 처리된 슬롯은 시작/중지/연장을 할 수 없습니다.' : '';
   });
 }
 
@@ -2041,160 +1239,92 @@ let pendingExtendDays = 10;
 let pendingExtendBaseEnd = getTomorrowISO();
 function openExtendModal() {
   const nos = getSelectedNos();
-  if (!nos.length) { showToast('먼저 연장할 슬롯을 체크박스로 선택해주세요.'); return; }
-  const hasRefunded = nos.some(no => {
-    const s = state.slots.find(x => x.no === no);
-    return s && s.status === '환불';
-  });
-  if (hasRefunded) {
-    showToast('환불 처리된 슬롯은 연장할 수 없습니다.');
-    return;
+  if (!nos.length) { showToast('연장할 슬롯을 선택해주세요.'); return; }
+  if (nos.some(no => { const s = state.slots.find(x => x.no === no); return s && s.status === '환불'; })) {
+    showToast('환불 처리된 슬롯은 연장할 수 없습니다.'); return;
   }
   const firstSlot = state.slots.find(x => x.no === nos[0]);
   pendingExtendBaseEnd = (firstSlot && firstSlot.endDate) ? firstSlot.endDate : getTomorrowISO();
   pendingExtendDays = 10;
-  document.getElementById('ext-modal-title').textContent = `선택한 ${nos.length}개 슬롯 연장 기간 · 날짜 설정`;
   document.getElementById('ext-days-input').value = 10;
-  const dateInput = document.getElementById('ext-date-input');
-  dateInput.min = addDaysISO(pendingExtendBaseEnd, 1);
-  dateInput.value = addDaysISO(pendingExtendBaseEnd, 10);
-  syncExtendPills(10);
-  document.getElementById('ext-date-hint').textContent = `기준 종료일(${pendingExtendBaseEnd}) → ${dateInput.value} (+10일 연장)`;
+  document.getElementById('ext-date-input').value = addDaysISO(pendingExtendBaseEnd, 10);
   document.getElementById('extend-modal').classList.add('open');
 }
-function closeExtendModal() {
-  document.getElementById('extend-modal').classList.remove('open');
-}
+function closeExtendModal() { document.getElementById('extend-modal').classList.remove('open'); }
 function selectExtendDays(days) {
   pendingExtendDays = days;
   document.getElementById('ext-days-input').value = days;
-  const newEnd = addDaysISO(pendingExtendBaseEnd, days);
-  document.getElementById('ext-date-input').value = newEnd;
-  document.getElementById('ext-date-hint').textContent = `기준 종료일(${pendingExtendBaseEnd}) → ${newEnd} (+${days}일 연장)`;
-  syncExtendPills(days);
+  document.getElementById('ext-date-input').value = addDaysISO(pendingExtendBaseEnd, days);
 }
 function syncExtendFromDays(val) {
   const d = Math.max(1, Number(val) || 1);
   pendingExtendDays = d;
-  const newEnd = addDaysISO(pendingExtendBaseEnd, d);
-  document.getElementById('ext-date-input').value = newEnd;
-  document.getElementById('ext-date-hint').textContent = `기준 종료일(${pendingExtendBaseEnd}) → ${newEnd} (+${d}일 연장)`;
-  syncExtendPills(d);
+  document.getElementById('ext-date-input').value = addDaysISO(pendingExtendBaseEnd, d);
 }
 function syncExtendFromDate(newEnd) {
   if (!newEnd) return;
-  const s = new Date(pendingExtendBaseEnd + 'T00:00:00');
-  const e = new Date(newEnd + 'T00:00:00');
-  const diff = Math.round((e - s) / (1000 * 60 * 60 * 24));
-  if (diff < 1) {
-    showToast('연장 종료일은 기준 종료일 이후여야 합니다.');
-    const minEnd = addDaysISO(pendingExtendBaseEnd, 1);
-    document.getElementById('ext-date-input').value = minEnd;
-    syncExtendFromDays(1);
-    return;
-  }
+  const diff = Math.max(1, Math.round((new Date(newEnd + 'T00:00:00') - new Date(pendingExtendBaseEnd + 'T00:00:00')) / 86400000));
   pendingExtendDays = diff;
   document.getElementById('ext-days-input').value = diff;
-  document.getElementById('ext-date-hint').textContent = `기준 종료일(${pendingExtendBaseEnd}) → ${newEnd} (+${diff}일 연장)`;
-  syncExtendPills(diff);
-}
-function syncExtendPills(val) {
-  const d = Number(val) || 0;
-  pendingExtendDays = d;
-  document.querySelectorAll('.ext-pill').forEach(b => b.classList.toggle('active', Number(b.dataset.days) === d));
 }
 function confirmExtendAction() {
   const days = Math.max(1, Number(document.getElementById('ext-days-input').value) || 0);
-  if (!days) { showToast('연장할 일수를 1일 이상 입력해주세요.'); return; }
   closeExtendModal();
   bulkAction('extend', days);
 }
 
 function bulkAction(action, extendDays = 10) {
   const nos = getSelectedNos();
-  if (!nos.length) { showToast('먼저 작업할 슬롯을 체크박스로 선택해주세요.'); return; }
-  let skipped = 0;
-  let refundBlocked = 0;
-  let processed = 0;
+  if (!nos.length) { showToast('작업할 슬롯을 선택해주세요.'); return; }
+  let processed = 0, refundBlocked = 0;
+
   state.slots.forEach(s => {
-    if (!nos.includes(s.no)) return;
-    if (!canEditSlot(s)) { skipped++; return; }
-    if (s.status === '환불') {
-      refundBlocked++;
-      return;
-    }
+    if (!nos.includes(s.no) || !canEditSlot(s)) return;
+    if (s.status === '환불') { refundBlocked++; return; }
+
     if (action === 'start') {
-      const wasWait = s.status === '대기';
       s.status = '진행';
-      if (wasWait && !s._openedLogged) {
-        s._openedLogged = true;
-        const d = Math.max(1, Number(s.newDays || ((s.startDate && s.endDate) ? diffDaysInclusive(s.startDate, s.endDate) : 10)));
-        if (!state.dailyLedger.some(e => e.date === getTodayISO() && e.userId === s.userId && e.type === '신규' && e.days === d)) {
-          logSettlementEvent(s.userId, '신규', d, 1);
-        }
-      }
       processed++;
-    }
-    if (action === 'stop') { s.status = '중지'; processed++; }
-    if (action === 'extend') {
+    } else if (action === 'stop') {
+      s.status = '중지';
+      processed++;
+    } else if (action === 'extend') {
       s.endDate = addDaysISO(s.endDate, extendDays);
       s.extDays = (s.extDays || 0) + extendDays;
       s.type = '연장';
-      logSettlementEvent(s.userId, '연장', extendDays, 1);
+      logSettlementEvent(s.userId, '연장', extendDays, 1, getTodayISO(), s.no);
       processed++;
-    }
-    if (action === 'refund') {
-      const rawDays = (s.startDate && s.endDate) ? diffDaysInclusive(s.startDate, s.endDate) : (s.newDays || 10);
-      const days = Math.max(1, Number(rawDays) || 10);
-      // 슬롯에 누적된 연장 일수(extDays / extendDays) 또는 기간 차이로 연장 일수 계산
-      let extToRevert = Math.max(0, Number(s.extDays ?? s.extendDays ?? 0));
-      if (extToRevert === 0 && s.type === '연장' && s.newDays && rawDays > s.newDays) {
-        extToRevert = rawDays - s.newDays;
-      }
-      if (extToRevert > 0) {
-        // 일별 원장에 마이너스(-) 연장 기록을 남겨 동기화 병합 시에도 전체 연장 일수에서 확실히 차감
-        logSettlementEvent(s.userId, '연장', -extToRevert, 0);
-        s.extDays = 0;
-        s.extendDays = 0;
-      }
+    } else if (action === 'refund') {
+      // 전체 합계 일수는 환불 일수에서만 차감되도록 고정
+      const rawDays = (Number(s.newDays) || 0) + (Number(s.extDays) || 0);
+      const fallbackDays = (s.startDate && s.endDate) ? diffDaysInclusive(s.startDate, s.endDate) : 10;
+      const days = Math.max(1, rawDays > 0 ? rawDays : fallbackDays);
       s.status = '환불';
       s.locked = true;
       s.refundDays = (s.refundDays || 0) + days;
-      logSettlementEvent(s.userId, '환불', days, 1);
+      logSettlementEvent(s.userId, '환불', days, 1, getTodayISO(), s.no);
       processed++;
     }
   });
+
   saveState();
   renderWorkspace(document.getElementById('view-container'), currentView);
   updateBulkButtonState();
-  const msgMap = { start: '시작', stop: '중지', extend: `${extendDays}일 연장`, refund: '환불' };
-  const iconMap = { start: '▶️', stop: '⏸️', extend: '📅', refund: '↩️' };
-  let msg = `${iconMap[action] || '✅'} ${processed}개 슬롯이 [${msgMap[action]}] 처리되었습니다.`;
-  if (refundBlocked > 0) msg += ` (환불 완료 ${refundBlocked}개는 차단됨)`;
-  if (skipped > 0) msg += ` (권한 제한 ${skipped}개 제외)`;
-  showToast(msg);
+  showToast(`${processed}개 슬롯 처리 완료${refundBlocked ? ` (환불 완료 ${refundBlocked}개 제외)` : ''}`);
 }
 
 // ==================== SLOT ADD MODAL ====================
 function openSlotModal(ws) {
-  const wsTitle = ws === 'place' ? '플레이스 · 일반키워드' : '쇼핑 · 상품키워드';
-  document.getElementById('sm-eyebrow').textContent = wsTitle;
-  document.getElementById('sm-title').textContent = ws === 'place' ? '일반키워드 빈 슬롯 추가' : '상품키워드 빈 슬롯 추가';
-
-  const methodSel = document.getElementById('sm-method');
-  if (ws === 'place') {
-    methodSel.innerHTML = `<option value="트래픽">트래픽</option><option value="길찾기">길찾기</option>`;
-  } else {
-    methodSel.innerHTML = `<option value="유입플">유입플</option><option value="리워드">리워드</option><option value="복합플">복합플</option>`;
-  }
-
-  const userSel = document.getElementById('sm-user');
+  const isPlace = ws === 'place';
+  document.getElementById('sm-eyebrow').textContent = isPlace ? '플레이스 · 일반키워드' : '쇼핑 · 상품키워드';
+  document.getElementById('sm-title').textContent = isPlace ? '일반키워드 빈 슬롯 추가' : '상품키워드 빈 슬롯 추가';
+  document.getElementById('sm-method').innerHTML = isPlace
+    ? `<option value="트래픽">트래픽</option><option value="길찾기">길찾기</option>`
+    : `<option value="유입플">유입플</option><option value="리워드">리워드</option><option value="복합플">복합플</option>`;
   const allowedIds = getVisibleUserIds();
-  userSel.innerHTML = state.users
+  document.getElementById('sm-user').innerHTML = state.users
     .filter(u => allowedIds.includes(u.id))
-    .map(u => `<option value="${u.id}" ${u.id === currentUser.id ? 'selected' : ''}>${u.id} / ${u.name} (${roleLabel(u.role)})</option>`)
-    .join('');
-
+    .map(u => `<option value="${u.id}" ${u.id === currentUser.id ? 'selected' : ''}>${u.id} / ${u.name}</option>`).join('');
   document.getElementById('sm-count').value = 1;
   document.getElementById('sm-start').value = getTomorrowISO();
   selectDuration(10);
@@ -2202,9 +1332,7 @@ function openSlotModal(ws) {
   updateSlotBtnLabel();
   document.getElementById('slot-modal').classList.add('open');
 }
-function closeSlotModal() {
-  document.getElementById('slot-modal').classList.remove('open');
-}
+function closeSlotModal() { document.getElementById('slot-modal').classList.remove('open'); }
 function selectDuration(days) {
   selectedDuration = days;
   document.querySelectorAll('.dur-pill').forEach(b => b.classList.toggle('active', Number(b.dataset.days) === days));
@@ -2216,12 +1344,10 @@ function recalcEndDate() {
   document.getElementById('sm-dur-info').textContent = `총 ${selectedDuration}일 · 시작·종료일 포함`;
 }
 function recalcDurationFromDates() {
-  const s = document.getElementById('sm-start').value;
-  const e = document.getElementById('sm-end').value;
+  const s = document.getElementById('sm-start').value, e = document.getElementById('sm-end').value;
   if (!s || !e) return;
   const d = diffDaysInclusive(s, e);
   selectedDuration = d;
-  document.querySelectorAll('.dur-pill').forEach(b => b.classList.toggle('active', Number(b.dataset.days) === d));
   document.getElementById('sm-dur-info').textContent = `총 ${d}일 · 시작·종료일 포함`;
 }
 function updateSlotBtnLabel() {
@@ -2237,113 +1363,62 @@ function submitNewSlots() {
   const memo = document.getElementById('sm-memo').value.trim();
   const days = diffDaysInclusive(startDate, endDate);
 
+  const createdToday = getTodayISO();
   for (let i = 0; i < count; i++) {
+    const newNo = state.nextNo++;
     state.slots.push({
-      no: state.nextNo++,
-      workspace: currentView,
-      userId,
-      status: '대기',
-      type: '신규',
-      createdDate: getTodayISO(),
-      startDate,
-      endDate,
-      title: '',
-      url: '',
-      refNo: '',
-      keyword: '',
-      inflowKeyword: '',
-      singleMid: '',
-      parentMid: '',
-      priceCompareUrl: '',
-      thumbnail: '',
-      rank: '',
-      method,
-      newDays: days,
-      extDays: 0,
-      refundDays: 0,
-      memo
+      no: newNo, workspace: currentView, userId, status: '대기', type: '신규',
+      createdDate: createdToday, startDate, endDate, title: '', url: '', refNo: '',
+      keyword: '', inflowKeyword: '', singleMid: '', parentMid: '', priceCompareUrl: '',
+      method, newDays: days, extDays: 0, refundDays: 0, memo
     });
+    logSettlementEvent(userId, '신규', days, 1, createdToday, newNo);
   }
-  logSettlementEvent(userId, '신규', days * count, count);
   saveState();
   closeSlotModal();
   renderWorkspace(document.getElementById('view-container'), currentView);
-  showToast(`${count}개의 빈 슬롯이 생성되었습니다. 목록 빈칸에 바로 입력하세요.`);
+  showToast(`${count}개 슬롯 등록 완료 (총 ${days * count}일)`);
 }
 
-// ==================== EXCEL / CSV UPLOAD & SELECTED DOWNLOAD ====================
-function triggerExcelUpload() {
-  const input = document.getElementById('csv-upload-input');
-  input.value = '';
-  input.click();
-}
+// ==================== EXCEL ====================
+function triggerExcelUpload() { const i = document.getElementById('csv-upload-input'); i.value = ''; i.click(); }
 function handleExcelUpload(e) {
   const file = e.target.files[0];
   if (!file) return;
   const reader = new FileReader();
   reader.onload = ev => {
-    const text = ev.target.result;
-    const lines = text.split(/\r?\n/).filter(l => l.trim());
+    const lines = ev.target.result.split(/\r?\n/).filter(l => l.trim());
     let added = 0;
     const tomorrow = getTomorrowISO();
     for (let i = 1; i < lines.length; i++) {
       const cols = lines[i].split(',').map(c => c.replace(/^"|"$/g, '').trim());
       if (cols.length < 2) continue;
       state.slots.push({
-        no: state.nextNo++,
-        workspace: currentView,
-        userId: currentUser.id,
-        status: '대기',
-        type: '신규',
-        startDate: cols[4] || tomorrow,
-        endDate: cols[5] || addDaysISO(tomorrow, 9),
-        title: cols[6] || '',
-        url: cols[7] || '',
-        refNo: cols[8] || '',
-        keyword: cols[9] || '',
-        inflowKeyword: cols[10] || '',
-        method: cols[11] || (currentView === 'place' ? '트래픽' : '유입플'),
-        newDays: 10, extDays: 0, refundDays: 0, memo: '엑셀 업로드'
+        no: state.nextNo++, workspace: currentView, userId: currentUser.id, status: '대기', type: '신규',
+        startDate: cols[4] || tomorrow, endDate: cols[5] || addDaysISO(tomorrow, 9),
+        title: cols[6] || '', url: cols[7] || '', refNo: cols[8] || '', keyword: cols[9] || '',
+        inflowKeyword: cols[10] || '', method: cols[11] || '트래픽', newDays: 10, extDays: 0, refundDays: 0, memo: '엑셀 업로드'
       });
       added++;
     }
+    logSettlementEvent(currentUser.id, '신규', added * 10, added);
     saveState();
     renderWorkspace(document.getElementById('view-container'), currentView);
-    showToast(`${file.name}에서 ${added}건이 업로드되었습니다.`);
+    showToast(`${added}건 업로드 완료`);
   };
   reader.readAsText(file, 'utf-8');
 }
 function downloadSelectedExcel(ws) {
   const selectedNos = getSelectedNos();
-  if (!selectedNos.length) {
-    showToast('엑셀로 다운로드할 항목을 체크박스로 먼저 선택해주세요.');
-    return;
-  }
+  if (!selectedNos.length) { showToast('다운로드할 항목을 선택해주세요.'); return; }
   const rows = getVisibleSlots(ws).filter(s => selectedNos.includes(s.no));
-  if (!rows.length) {
-    showToast('선택한 항목 중 다운로드 가능한 데이터가 없습니다.');
-    return;
-  }
-  const nameCol = ws === 'place' ? '플레이스명' : '상품명';
-  const urlCol = ws === 'place' ? '플레이스URL' : '상품URL';
-  const noCol = ws === 'place' ? '플레이스번호' : '상품번호';
-  const header = ['NO', '유저', '상태값', '구분', '구동날짜', '종료일', nameCol, urlCol, noCol, '순위추적키워드', '유입키워드', '작업방식', '메모'];
-  const csv = [header.join(','), ...rows.map(s => [
-    s.no, s.userId, s.status, s.type, s.startDate, s.endDate,
-    `"${(s.title||'').replace(/"/g,'""')}"`,
-    `"${(s.url||'').replace(/"/g,'""')}"`,
-    `"${(s.refNo||'').replace(/"/g,'""')}"`,
-    `"${(s.keyword||'').replace(/"/g,'""')}"`,
-    `"${(s.inflowKeyword||'').replace(/"/g,'""')}"`,
-    s.method,
-    `"${(s.memo||'').replace(/"/g,'""')}"`
-  ].join(','))].join('\n');
+  const header = ['NO', '유저', '상태값', '구분', '구동날짜', '종료일', '명칭', 'URL', '번호', '키워드', '유입키워드', '작업방식', '메모'];
+  const csv = [header.join(','), ...rows.map(s => [s.no, s.userId, s.status, s.type, s.startDate, s.endDate, s.title, s.url, s.refNo, s.keyword, s.inflowKeyword, s.method, s.memo].map(v => `"${String(v||'').replace(/"/g,'""')}"`).join(','))].join('\n');
   const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `boost-${ws}-selected-${rows.length}건-${formatDateISO(new Date())}.csv`;
+  a.download = `adboost-${ws}-${rows.length}건-${getTodayISO()}.csv`;
   a.click();
-  showToast(`선택한 ${rows.length}개 항목을 엑셀(CSV)로 다운로드했습니다.`);
 }
 
 // ==================== SETTLEMENT ====================
@@ -2351,73 +1426,65 @@ let settlementViewMode = 'daily';
 let settlementFilterDate = '';
 let settlementFilterWeekday = '';
 
-function setSettlementMode(mode) {
-  settlementViewMode = mode;
-  renderSettlement(document.getElementById('view-container'));
-}
-function setSettlementDate(val) {
-  settlementFilterDate = val;
-  selectedDateFilter = val;
-  renderSettlement(document.getElementById('view-container'));
-}
-function setSettlementWeekday(val) {
-  settlementFilterWeekday = val;
-  renderSettlement(document.getElementById('view-container'));
-}
+function setSettlementMode(m) { settlementViewMode = m; renderSettlement(document.getElementById('view-container')); }
+function setSettlementDate(v) { settlementFilterDate = v; selectedDateFilter = v; renderSettlement(document.getElementById('view-container')); }
+function setSettlementWeekday(v) { settlementFilterWeekday = v; renderSettlement(document.getElementById('view-container')); }
 
 function renderSettlement(el) {
   const allowedIds = getVisibleUserIds();
   const isAdmin = currentUser.role === 'admin';
-  const ledger = Array.isArray(state.dailyLedger) ? state.dailyLedger : [];
-  const scopedLedger = ledger.filter(entry => allowedIds.includes(entry.userId));
+  const ledger = (state.dailyLedger || []).filter(entry => allowedIds.includes(entry.userId));
+  const visibleSlots = (state.slots || []).filter(s => allowedIds.includes(s.userId));
 
-  const targetLedger = settlementFilterDate ? scopedLedger.filter(e => e.date === settlementFilterDate) : scopedLedger;
-  const allNewDays = targetLedger.filter(e => e.type === '신규').reduce((a, b) => a + (b.days || 0), 0);
-  const allExtDays = Math.max(0, targetLedger.filter(e => e.type === '연장').reduce((a, b) => a + (b.days || 0), 0));
-  const allRefDays = targetLedger.filter(e => e.type === '환불').reduce((a, b) => a + (b.days || 0), 0);
+  // 날짜 필터가 없을 때는 슬롯 실제 일수 합계와 정산 원장 중 누락 없는 값으로 동기화
+  const targetLedger = settlementFilterDate ? ledger.filter(e => e.date === settlementFilterDate) : ledger;
+
+  let allNewDays = targetLedger.filter(e => e.type === '신규').reduce((a, b) => a + (Number(b.days) || 0), 0);
+  let allExtDays = targetLedger.filter(e => e.type === '연장').reduce((a, b) => a + (Number(b.days) || 0), 0);
+  let allRefDays = targetLedger.filter(e => e.type === '환불').reduce((a, b) => a + (Number(b.days) || 0), 0);
+
+  if (!settlementFilterDate && visibleSlots.length > 0) {
+    const slotNewSum = visibleSlots.reduce((a, s) => a + (Number(s.newDays) || diffDaysInclusive(s.startDate, s.endDate)), 0);
+    const slotExtSum = visibleSlots.reduce((a, s) => a + (Number(s.extDays) || 0), 0);
+    const slotRefSum = visibleSlots.reduce((a, s) => a + (Number(s.refundDays) || 0), 0);
+    allNewDays = Math.max(allNewDays, slotNewSum);
+    allExtDays = Math.max(allExtDays, slotExtSum);
+    allRefDays = Math.max(allRefDays, slotRefSum);
+  }
   const allTotal = Math.max(0, allNewDays + allExtDays - allRefDays);
 
   const dailyMap = {};
-  scopedLedger.forEach(item => {
+  ledger.forEach(item => {
     const dt = item.date;
-    if (!dailyMap[dt]) dailyMap[dt] = { date: dt, weekday: getWeekdayLabel(dt), newDays: 0, newCnt: 0, extDays: 0, extCnt: 0, refDays: 0, refCnt: 0 };
-    if (item.type === '신규') { dailyMap[dt].newDays += item.days; dailyMap[dt].newCnt += item.count; }
-    if (item.type === '연장') { dailyMap[dt].extDays += item.days; dailyMap[dt].extCnt += item.count; }
-    if (item.type === '환불') { dailyMap[dt].refDays += item.days; dailyMap[dt].refCnt += item.count; }
+    if (!dailyMap[dt]) dailyMap[dt] = { date: dt, weekday: getWeekdayLabel(dt), newDays: 0, extDays: 0, refDays: 0 };
+    if (item.type === '신규') dailyMap[dt].newDays += item.days;
+    if (item.type === '연장') dailyMap[dt].extDays += item.days;
+    if (item.type === '환불') dailyMap[dt].refDays += item.days;
   });
   let dailyRows = Object.values(dailyMap).sort((a, b) => b.date.localeCompare(a.date));
   if (settlementFilterDate) dailyRows = dailyRows.filter(r => r.date === settlementFilterDate);
 
   const weekdaysOrder = ['월', '화', '수', '목', '금', '토', '일'];
   const wdMap = {};
-  weekdaysOrder.forEach(w => { wdMap[w] = { weekday: w, newDays: 0, newCnt: 0, extDays: 0, extCnt: 0, refDays: 0, refCnt: 0 }; });
-  scopedLedger.forEach(item => {
+  weekdaysOrder.forEach(w => { wdMap[w] = { weekday: w, newDays: 0, extDays: 0, refDays: 0 }; });
+  ledger.forEach(item => {
     const w = getWeekdayLabel(item.date);
-    if (!wdMap[w]) return;
-    if (item.type === '신규') { wdMap[w].newDays += item.days; wdMap[w].newCnt += item.count; }
-    if (item.type === '연장') { wdMap[w].extDays += item.days; wdMap[w].extCnt += item.count; }
-    if (item.type === '환불') { wdMap[w].refDays += item.days; wdMap[w].refCnt += item.count; }
+    if (wdMap[w]) {
+      if (item.type === '신규') wdMap[w].newDays += item.days;
+      if (item.type === '연장') wdMap[w].extDays += item.days;
+      if (item.type === '환불') wdMap[w].refDays += item.days;
+    }
   });
   let wdRows = weekdaysOrder.map(w => wdMap[w]);
   if (settlementFilterWeekday) wdRows = wdRows.filter(r => r.weekday === settlementFilterWeekday);
 
   const userRows = state.users.filter(u => allowedIds.includes(u.id)).map(u => {
-    const rawScopeIds = (u.role === 'admin') ? state.users.map(x => x.id)
-      : (u.role === 'distributor' || u.role === 'agency') ? getDescendantUserIds(u.id)
-      : [u.id];
-    const scopeIds = rawScopeIds.filter(id => allowedIds.includes(id));
-    const uLedger = targetLedger.filter(entry => scopeIds.includes(entry.userId));
-    const nList = uLedger.filter(x => x.type === '신규');
-    const eList = uLedger.filter(x => x.type === '연장');
-    const rList = uLedger.filter(x => x.type === '환불');
-
-    const n = nList.reduce((a, b) => a + (b.days || 0), 0);
-    const nCnt = nList.reduce((a, b) => a + (b.count || 0), 0);
-    const e = eList.reduce((a, b) => a + (b.days || 0), 0);
-    const eCnt = eList.reduce((a, b) => a + (b.count || 0), 0);
-    const r = rList.reduce((a, b) => a + (b.days || 0), 0);
-    const rCnt = rList.reduce((a, b) => a + (b.count || 0), 0);
-    return { u, cnt: nCnt, n, nCnt, e, eCnt, r, rCnt, t: Math.max(0, n + e - r) };
+    const uLedger = targetLedger.filter(entry => entry.userId === u.id);
+    const n = uLedger.filter(x => x.type === '신규').reduce((a, b) => a + (b.days || 0), 0);
+    const nCnt = uLedger.filter(x => x.type === '신규').reduce((a, b) => a + (b.count || 0), 0);
+    const e = uLedger.filter(x => x.type === '연장').reduce((a, b) => a + (b.days || 0), 0);
+    const r = uLedger.filter(x => x.type === '환불').reduce((a, b) => a + (b.days || 0), 0);
+    return { u, cnt: nCnt, n, e, r, t: Math.max(0, n + e - r) };
   });
 
   el.innerHTML = `
@@ -2431,55 +1498,28 @@ function renderSettlement(el) {
     <div class="panel">
       <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;">
         <div class="panel-title" style="margin:0;">일별 · 요일별 누적 정산 기록</div>
-        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+        <div style="display:flex;gap:8px;">
           <button class="btn ${settlementViewMode==='daily'?'btn-primary':'btn-dark'}" onclick="setSettlementMode('daily')">날짜별 보기</button>
           <button class="btn ${settlementViewMode==='weekday'?'btn-primary':'btn-dark'}" onclick="setSettlementMode('weekday')">요일별 보기</button>
           ${settlementViewMode === 'daily'
-            ? `<input type="date" class="filter-select" value="${settlementFilterDate}" onchange="setSettlementDate(this.value)" />
-               ${settlementFilterDate ? `<button class="btn btn-dark" onclick="setSettlementDate('')">초기화</button>` : ''}`
-            : `<select class="filter-select" onchange="setSettlementWeekday(this.value)">
-                 <option value="">전체 요일</option>
-                 ${weekdaysOrder.map(w => `<option value="${w}" ${settlementFilterWeekday===w?'selected':''}>${w}요일</option>`).join('')}
-               </select>`
-          }
+            ? `<input type="date" class="filter-select" value="${settlementFilterDate}" onchange="setSettlementDate(this.value)" />`
+            : `<select class="filter-select" onchange="setSettlementWeekday(this.value)"><option value="">전체 요일</option>${weekdaysOrder.map(w => `<option value="${w}" ${settlementFilterWeekday===w?'selected':''}>${w}요일</option>`).join('')}</select>`}
         </div>
       </div>
       <div class="table-wrap">
         <table style="min-width:680px;">
-          <thead>
-            <tr>
-              <th>${settlementViewMode === 'daily' ? '날짜' : '요일'}</th>
-              <th>신규 일수</th>
-              <th>연장 일수</th>
-              <th>환불 일수</th>
-              <th>합계 총 일수</th>
-            </tr>
-          </thead>
+          <thead><tr><th>${settlementViewMode === 'daily' ? '날짜' : '요일'}</th><th>신규 일수</th><th>연장 일수</th><th>환불 일수</th><th>합계 총 일수</th></tr></thead>
           <tbody>
-            ${settlementViewMode === 'daily'
-              ? (dailyRows.length === 0
-                ? `<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--text-muted);">해당 날짜의 정산 기록이 없습니다.</td></tr>`
-                : dailyRows.map(r => {
-                    const tot = Math.max(0, r.newDays + r.extDays - r.refDays);
-                    return `<tr>
-                      <td><strong>${r.date}</strong> <span style="color:var(--text-muted);">(${r.weekday})</span></td>
-                      <td style="color:var(--status-run);"><strong>${r.newDays}일</strong></td>
-                      <td style="color:var(--status-done);"><strong>${r.extDays}일</strong></td>
-                      <td style="color:var(--status-refund);"><strong>${r.refDays}일</strong></td>
-                      <td><strong style="color:var(--accent);">${tot}일</strong></td>
-                    </tr>`;
-                  }).join(''))
-              : wdRows.map(r => {
-                  const tot = Math.max(0, r.newDays + r.extDays - r.refDays);
-                  return `<tr>
-                    <td><strong>${r.weekday}요일</strong></td>
-                    <td style="color:var(--status-run);"><strong>${r.newDays}일</strong></td>
-                    <td style="color:var(--status-done);"><strong>${r.extDays}일</strong></td>
-                    <td style="color:var(--status-refund);"><strong>${r.refDays}일</strong></td>
-                    <td><strong style="color:var(--accent);">${tot}일</strong></td>
-                  </tr>`;
-                }).join('')
-            }
+            ${(settlementViewMode === 'daily' ? dailyRows : wdRows).map(r => {
+              const tot = Math.max(0, r.newDays + r.extDays - r.refDays);
+              return `<tr>
+                <td><strong>${settlementViewMode === 'daily' ? `${r.date} (${r.weekday})` : `${r.weekday}요일`}</strong></td>
+                <td style="color:var(--status-run);"><strong>${r.newDays}일</strong></td>
+                <td style="color:var(--status-done);"><strong>${r.extDays}일</strong></td>
+                <td style="color:var(--status-refund);"><strong>${r.refDays}일</strong></td>
+                <td><strong style="color:var(--accent);">${tot}일</strong></td>
+              </tr>`;
+            }).join('') || `<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--text-muted);">정산 기록이 없습니다.</td></tr>`}
           </tbody>
         </table>
       </div>
@@ -2489,22 +1529,17 @@ function renderSettlement(el) {
       <div class="panel-title">계정별 정산 집계</div>
       <div class="table-wrap">
         <table style="min-width:720px;">
-          <thead>
-            <tr><th>아이디</th><th>이름 / 업체명</th><th>권한</th><th>슬롯 수량</th><th>신규 일수</th><th>연장 일수</th><th>환불 일수</th><th>합계 총 일수</th></tr>
-          </thead>
+          <thead><tr><th>아이디</th><th>이름 / 업체명</th><th>권한</th><th>슬롯 수량</th><th>신규 일수</th><th>연장 일수</th><th>환불 일수</th><th>합계 총 일수</th></tr></thead>
           <tbody>
-            ${userRows.map(row => `
-              <tr>
-                <td><strong>${row.u.id}</strong></td>
-                <td>${row.u.name} / ${row.u.company}</td>
-                <td><span class="role-badge role-${row.u.role}">${roleLabel(row.u.role)}</span></td>
-                <td>${row.cnt}건</td>
-                <td style="color:var(--status-run);"><strong>${row.n}일</strong></td>
-                <td style="color:var(--status-done);"><strong>${row.e}일</strong></td>
-                <td style="color:var(--status-refund);"><strong>${row.r}일</strong></td>
-                <td><strong style="color:var(--accent);">${row.t}일</strong></td>
-              </tr>
-            `).join('')}
+            ${userRows.map(row => `<tr>
+              <td><strong>${row.u.id}</strong></td><td>${row.u.name} / ${row.u.company}</td>
+              <td><span class="role-badge role-${row.u.role}">${roleLabel(row.u.role)}</span></td>
+              <td>${row.cnt}건</td>
+              <td style="color:var(--status-run);"><strong>${row.n}일</strong></td>
+              <td style="color:var(--status-done);"><strong>${row.e}일</strong></td>
+              <td style="color:var(--status-refund);"><strong>${row.r}일</strong></td>
+              <td><strong style="color:var(--accent);">${row.t}일</strong></td>
+            </tr>`).join('')}
           </tbody>
         </table>
       </div>
@@ -2512,234 +1547,93 @@ function renderSettlement(el) {
   `;
 }
 
-// ==================== ACCOUNTS ====================
+// ==================== ACCOUNTS & NOTICES ====================
 function renderAccounts(el) {
   const allowedIds = getVisibleUserIds();
   const list = state.users.filter(u => allowedIds.includes(u.id));
   const isAdmin = currentUser.role === 'admin';
-  const isDist = currentUser.role === 'distributor';
-  const isAgency = currentUser.role === 'agency';
-
   el.innerHTML = `
     <div class="toolbar">
       <div class="toolbar-left">
         ${isAdmin ? `<button class="btn btn-dist" onclick="openAccountModal('distributor')">+ 총판 아이디 생성</button>` : ''}
-        ${(isAdmin || isDist || isAgency) ? `<button class="btn btn-primary" onclick="openAccountModal('sub')">+ 하위 계정 추가</button>` : `<span style="color:var(--text-muted);">직광고주는 계정 생성 권한이 없으며 본인 계정만 조회할 수 있습니다.</span>`}
+        ${currentUser.role !== 'user' ? `<button class="btn btn-primary" onclick="openAccountModal('sub')">+ 하위 계정 추가</button>` : ''}
       </div>
     </div>
     <div class="table-wrap">
       <table style="min-width:720px;">
-        <thead>
-          <tr><th>아이디</th><th>이름</th><th>업체명</th><th>권한</th><th>상위 계정</th><th>하위 계정 수</th><th>권한 관리</th></tr>
-        </thead>
-        <tbody>
-          ${list.map(u => {
-            const subCount = state.users.filter(x => x.parentId === u.id).length;
-            return `
-              <tr>
-                <td><strong>${u.id}</strong></td>
-                <td>${u.name}</td>
-                <td>${u.company}</td>
-                <td><span class="role-badge role-${u.role}">${roleLabel(u.role)}</span></td>
-                <td>${u.parentId || '-'}</td>
-                <td>${subCount}명</td>
-                <td>${(() => {
-                  if (u.id === currentUser.id) return '<span style="color:var(--text-muted);font-size:11px;">본인</span>';
-                  if (currentUser.role === 'admin') {
-                    return `<select class="filter-select" style="height:28px;font-size:11.5px;" onchange="changeUserRole('${u.id}', this.value)">
-                      <option value="distributor" ${u.role==='distributor'?'selected':''}>총판</option>
-                      <option value="agency" ${u.role==='agency'?'selected':''}>대행사</option>
-                      <option value="user" ${u.role==='user'?'selected':''}>직광고주</option>
-                    </select>`;
-                  }
-                  if (currentUser.role === 'distributor' && u.role !== 'admin' && u.role !== 'distributor') {
-                    return `<select class="filter-select" style="height:28px;font-size:11.5px;" onchange="changeUserRole('${u.id}', this.value)">
-                      <option value="agency" ${u.role==='agency'?'selected':''}>대행사</option>
-                      <option value="user" ${u.role==='user'?'selected':''}>직광고주</option>
-                    </select>`;
-                  }
-                  if (currentUser.role === 'agency' && u.role === 'agency') return '<span style="color:var(--status-refund);font-size:11px;">수정 불가</span>';
-                  if (currentUser.role === 'agency' && u.role === 'user') return '<span style="color:var(--text-muted);font-size:11px;">하위 직광고주</span>';
-                  return '-';
-                })()}</td>
-              </tr>
-            `;
-          }).join('')}
-        </tbody>
+        <thead><tr><th>아이디</th><th>이름</th><th>업체명</th><th>권한</th><th>상위 계정</th></tr></thead>
+        <tbody>${list.map(u => `<tr><td><strong>${u.id}</strong></td><td>${u.name}</td><td>${u.company}</td><td><span class="role-badge role-${u.role}">${roleLabel(u.role)}</span></td><td>${u.parentId || '-'}</td></tr>`).join('')}</tbody>
       </table>
     </div>
   `;
 }
-
-function changeUserRole(targetId, newRole) {
-  const target = state.users.find(u => u.id === targetId);
-  if (!target) return;
-  if (currentUser.role === 'agency') {
-    showToast('권한 제한: 대행사 계정은 권한을 수정할 수 없습니다.');
-    renderAccounts(document.getElementById('view-container'));
-    return;
-  }
-  if (currentUser.role === 'distributor' && (target.role === 'admin' || target.role === 'distributor' || !getDescendantUserIds(currentUser.id).includes(target.id))) {
-    showToast('권한 제한: 하위 대행사 및 직광고주 계정만 수정할 수 있습니다.');
-    renderAccounts(document.getElementById('view-container'));
-    return;
-  }
-  target.role = newRole;
-  saveState();
-  renderAccounts(document.getElementById('view-container'));
-  showToast(`${target.id} 계정의 권한이 ${roleLabel(newRole)}(으)로 변경되었습니다.`);
-}
-
 function openAccountModal(mode = 'sub') {
   const isAdmin = currentUser.role === 'admin';
-  const roleSel = document.getElementById('ac-role');
-  const parentSel = document.getElementById('ac-parent');
-  const titleEl = document.getElementById('am-title');
-  const eyebrowEl = document.getElementById('am-eyebrow');
-
-  if (mode === 'distributor' && isAdmin) {
-    eyebrowEl.textContent = '최고 관리자 전용';
-    titleEl.textContent = '총판 아이디 생성';
-    roleSel.innerHTML = `<option value="distributor" selected>총판</option>`;
-    parentSel.innerHTML = `<option value="wken12" selected>wken12 (최고 관리자)</option>`;
-  } else {
-    eyebrowEl.textContent = isAdmin ? '계정 관리' : (currentUser.role === 'distributor' ? '총판 하위 계정 생성' : '대행사 하위 계정 생성');
-    titleEl.textContent = '하위 계정 추가';
-    roleSel.innerHTML = isAdmin
-      ? `<option value="admin">최고 관리자</option><option value="distributor">총판</option><option value="agency">대행사</option><option value="user">직광고주</option>`
-      : `<option value="agency">대행사</option><option value="user">직광고주</option>`;
-    const allowedIds = getVisibleUserIds();
-    parentSel.innerHTML = state.users
-      .filter(u => allowedIds.includes(u.id) && (u.role === 'admin' || u.role === 'distributor' || u.role === 'agency'))
-      .map(u => `<option value="${u.id}" ${u.id === currentUser.id ? 'selected' : ''}>${u.id} (${u.name} · ${roleLabel(u.role)})</option>`)
-      .join('');
-  }
-
-  document.getElementById('ac-id').value = '';
-  document.getElementById('ac-pw').value = '';
-  document.getElementById('ac-name').value = '';
-  document.getElementById('ac-company').value = '';
+  document.getElementById('ac-role').innerHTML = mode === 'distributor' && isAdmin
+    ? `<option value="distributor">총판</option>`
+    : isAdmin ? `<option value="distributor">총판</option><option value="agency">대행사</option><option value="user">직광고주</option>`
+    : `<option value="agency">대행사</option><option value="user">직광고주</option>`;
+  document.getElementById('ac-parent').innerHTML = `<option value="${currentUser.id}">${currentUser.id}</option>`;
   document.getElementById('account-modal').classList.add('open');
 }
-function closeAccountModal() {
-  document.getElementById('account-modal').classList.remove('open');
-}
+function closeAccountModal() { document.getElementById('account-modal').classList.remove('open'); }
 function submitNewAccount() {
   const id = document.getElementById('ac-id').value.trim();
   const pw = document.getElementById('ac-pw').value.trim();
   const name = document.getElementById('ac-name').value.trim();
   const company = document.getElementById('ac-company').value.trim();
   const role = document.getElementById('ac-role').value;
-  const parentId = document.getElementById('ac-parent').value;
-
-  if (!id || !pw || !name) { showToast('아이디, 비밀번호, 이름은 필수입니다.'); return; }
+  if (!id || !pw || !name) { showToast('필수 값을 입력하세요.'); return; }
   if (state.users.some(u => u.id === id)) { showToast('이미 존재하는 아이디입니다.'); return; }
-  if (role === 'distributor' && currentUser.role !== 'admin') {
-    showToast('총판 계정은 최고 관리자만 생성할 수 있습니다.');
-    return;
-  }
-
-  state.users.push({ id, pw, name, company: company || name, role, parentId: role === 'admin' ? null : parentId });
+  state.users.push({ id, pw, name, company: company || name, role, parentId: currentUser.id });
   saveState();
   closeAccountModal();
   renderAccounts(document.getElementById('view-container'));
-  showToast(`${roleLabel(role)} 계정(${id})이 생성되었습니다. 바로 로그인이 가능합니다.`);
+  showToast(`계정(${id}) 생성 완료`);
 }
-
-// ==================== NOTICES ====================
 function renderNotices(el) {
   const isAdmin = currentUser.role === 'admin';
   el.innerHTML = `
-    ${isAdmin ? `
-      <div class="panel">
-        <div class="panel-title">공지 등록</div>
-        <div style="display:flex;gap:8px;margin-bottom:8px;">
-          <input id="nt-title" class="form-input" placeholder="공지 제목을 입력하세요" />
-          <button class="btn btn-primary" onclick="addNotice()">등록</button>
-        </div>
-        <input id="nt-content" class="form-input" placeholder="공지 내용을 입력하세요" />
-      </div>
-    ` : ''}
-    <div class="panel">
-      <div class="panel-title">공지사항 목록</div>
-      ${state.notices.map(n => `
-        <div style="padding:14px 0;border-bottom:1px solid var(--border);">
-          <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
-            <strong style="font-size:13.5px;">${n.title}</strong>
-            <span style="font-size:11.5px;color:var(--text-muted);">${n.date} · ${n.author}</span>
-          </div>
-          <div style="color:var(--text-secondary);font-size:12.5px;">${n.content}</div>
-        </div>
-      `).join('')}
-    </div>
+    ${isAdmin ? `<div class="panel"><div class="panel-title">공지 등록</div><div style="display:flex;gap:8px;margin-bottom:8px;"><input id="nt-title" class="form-input" placeholder="제목" /><button class="btn btn-primary" onclick="addNotice()">등록</button></div><input id="nt-content" class="form-input" placeholder="내용" /></div>` : ''}
+    <div class="panel"><div class="panel-title">공지사항 목록</div>${state.notices.map(n => `<div style="padding:14px 0;border-bottom:1px solid var(--border);"><strong>${n.title}</strong><div style="color:var(--text-secondary);margin-top:4px;">${n.content}</div></div>`).join('')}</div>
   `;
 }
 function addNotice() {
   const title = document.getElementById('nt-title').value.trim();
   const content = document.getElementById('nt-content').value.trim();
-  if (!title || !content) { showToast('제목과 내용을 입력하세요.'); return; }
-  state.notices.unshift({ id: Date.now(), title, content, author: currentUser.id, date: formatDateISO(new Date()) });
+  if (!title || !content) return;
+  state.notices.unshift({ id: Date.now(), title, content, author: currentUser.id, date: getTodayISO() });
   saveState();
   renderNotices(document.getElementById('view-container'));
-  showToast('공지사항이 등록되었습니다.');
 }
 
-// ==================== BOOT ====================
+// ==================== BOOT (CLEAN RESET ONCE) ====================
 (function bootApp() {
-  const alreadyReset = localStorage.getItem(RESET_MARKER_KEY) === '1';
-  if (!alreadyReset) {
+  if (localStorage.getItem(RESET_MARKER_KEY) !== '1') {
     try {
       ['boost_platform_v8_reset', 'boost_platform_v7_clean', 'boost_platform_v6', 'boost_platform_backup_safe', 'adboost_sync_state_v2'].forEach(k => localStorage.removeItem(k));
-      if (window.indexedDB) {
-        const req = indexedDB.deleteDatabase('AdBoostPermanentDB');
-        req.onsuccess = () => {};
-      }
+      if (window.indexedDB) indexedDB.deleteDatabase('AdBoostPermanentDB');
     } catch (e) {}
     state = JSON.parse(JSON.stringify(defaultState));
     state.updatedAt = Date.now();
     window.slots = [];
     window.settlementLogs = {};
-    try { localStorage.setItem(RESET_MARKER_KEY, '1'); } catch (e) {}
+    localStorage.setItem(RESET_MARKER_KEY, '1');
     const serialized = JSON.stringify(state);
     localStorage.setItem(STORAGE_KEY, serialized);
     localStorage.setItem(BACKUP_KEY, serialized);
     idbSaveState(state);
-    // Overwrite cloud kv_store with clean empty state once
-    if (AUTO_SYNC.enabled && AUTO_SYNC.url && AUTO_SYNC.anonKey) {
+    if (AUTO_SYNC.enabled) {
       fetch(`${AUTO_SYNC.url}/rest/v1/kv_store?on_conflict=key`, {
         method: 'POST',
         headers: getSyncHeaders({ 'Prefer': 'resolution=merge-duplicates,return=minimal' }),
-        body: JSON.stringify({
-          key: AUTO_SYNC.roomKey,
-          payload: state,
-          updated_at: new Date().toISOString()
-        })
-      }).catch(() => {});
-      fetch(`${AUTO_SYNC.url}/rest/v1/kv_store?on_conflict=key`, {
-        method: 'POST',
-        headers: getSyncHeaders({ 'Prefer': 'resolution=merge-duplicates,return=minimal' }),
-        body: JSON.stringify([{
-          key: 'adboost_shared_state_v1',
-          payload: { accounts: [], slots: [], settlementLogs: {}, savedAt: Date.now(), reason: 'final_launch_2026_12_24' },
-          updated_at: new Date().toISOString()
-        }])
+        body: JSON.stringify([{ key: AUTO_SYNC.roomKey, payload: state, updated_at: new Date().toISOString() }])
       }).catch(() => {});
     }
     restoreSession();
   } else {
-    const hasLocalData = !!(localStorage.getItem(STORAGE_KEY) || localStorage.getItem(BACKUP_KEY));
-    if (!hasLocalData) {
-      idbLoadState().then(saved => {
-        if (saved && ((Array.isArray(saved.slots) && saved.slots.length > 0) || (Array.isArray(saved.users) && saved.users.length > 1))) {
-          state = normalizeState(saved);
-          saveState();
-        }
-        restoreSession();
-      });
-    } else {
-      idbSaveState(state);
-      restoreSession();
-    }
+    idbSaveState(state);
+    restoreSession();
     pullFromCloud();
   }
   window.slots = Array.isArray(state.slots) ? state.slots : [];
@@ -2748,544 +1642,34 @@ function addNotice() {
   AUTO_SYNC.timer = setInterval(pullFromCloud, AUTO_SYNC.intervalMs);
 })();
 </script>
-  <button id="mobile-menu-btn" type="button" style="display:none;">☰ 메뉴</button>
-<div id="mobile-brand-title" style="display:none;">애드부스트</div>
+
+<button id="mobile-menu-btn" type="button" style="display:none;">☰ 메뉴</button>
 <div id="mobile-menu-backdrop"></div>
 <script>
   (function () {
     const btn = document.getElementById('mobile-menu-btn');
     const backdrop = document.getElementById('mobile-menu-backdrop');
-    const title = document.getElementById('mobile-brand-title');
     const loginScreen = document.getElementById('login-screen');
     if (!btn || !backdrop) return;
-
     const syncMobileUI = () => {
       const isMobile = window.innerWidth <= 768;
       const isLoggedIn = !loginScreen || getComputedStyle(loginScreen).display === 'none';
-      if (title) title.style.display = isMobile && isLoggedIn ? 'flex' : 'none';
       btn.style.display = isMobile && isLoggedIn ? 'inline-flex' : 'none';
     };
-
     const toggleMenu = (forceClose) => {
-      const isOpen = forceClose === true
-        ? false
-        : !document.body.classList.contains('mobile-menu-open');
+      const isOpen = forceClose === true ? false : !document.body.classList.contains('mobile-menu-open');
       document.body.classList.toggle('mobile-menu-open', isOpen);
       btn.textContent = isOpen ? '✕ 닫기' : '☰ 메뉴';
     };
-
     btn.addEventListener('click', () => toggleMenu());
     backdrop.addEventListener('click', () => toggleMenu(true));
     document.addEventListener('click', (e) => {
-      if (e.target.closest('.sidebar .nav-item, .sidebar a, .sidebar button, aside .nav-item, aside a, aside button')) {
-        toggleMenu(true);
-      }
+      if (e.target.closest('.sidebar .nav-item, .sidebar a, .sidebar button')) toggleMenu(true);
     });
-
     window.addEventListener('resize', syncMobileUI);
     setInterval(syncMobileUI, 400);
     syncMobileUI();
   })();
 </script>
-<script>
-  (() => {
-    const STORAGE_KEY = 'adboost_sync_state_v2';
-    const KV_KEY = 'adboost_shared_state_v1';
-    if (localStorage.getItem('adboost_final_launch_2026_12_24_v3_clean') !== '1') { localStorage.removeItem(STORAGE_KEY); }
-    const TAB_SESSION_KEY = 'adboost_active_tab_session';
-    const POLL_INTERVAL_MS = 15000;
-
-    const SESSION_KEYS = [
-      'adboost_session',
-      'adboost_auth',
-      'adboost_user',
-      'currentUser',
-      'loggedInUser',
-      'sessionUser'
-    ];
-
-    function findCardValueEl(labelText) {
-      const nodes = document.querySelectorAll('div, span, p, h3, h4, td, th, label');
-      for (const el of nodes) {
-        if (el.children.length > 0) continue;
-        const txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
-        if (txt === labelText) {
-          const card = el.parentElement;
-          if (!card) continue;
-          const candidates = card.querySelectorAll('div, span, strong, b, p, h1, h2, h3');
-          for (const c of candidates) {
-            if (c === el) continue;
-            const cTxt = (c.textContent || '').replace(/\s+/g, '').trim();
-            if (/^-?\d+일?$/.test(cTxt)) return c;
-          }
-          if (el.nextElementSibling) return el.nextElementSibling;
-        }
-      }
-      return null;
-    }
-
-    function parseDays(el) {
-      if (!el) return 0;
-      const num = parseInt(String(el.textContent || '').replace(/[^0-9-]/g, ''), 10);
-      return Number.isFinite(num) ? num : 0;
-    }
-
-    function syncTotalDaysCardFromDOM() {
-      const newEl = findCardValueEl('전체 신규 일수');
-      const extEl = findCardValueEl('전체 연장 일수');
-      const refEl = findCardValueEl('전체 환불 일수');
-      const totEl = findCardValueEl('전체 합계 일수');
-      if (!totEl) return;
-
-      const nVal = Math.max(0, parseDays(newEl));
-      const eVal = Math.max(0, parseDays(extEl));
-      const rVal = Math.max(0, parseDays(refEl));
-      const sumDays = Math.max(0, nVal + eVal - rVal);
-
-      const numberSpan = totEl.querySelector('span, strong, b');
-      if (numberSpan && /^-?\d+$/.test((numberSpan.textContent || '').trim())) {
-        if (numberSpan.textContent.trim() !== String(sumDays)) {
-          numberSpan.textContent = String(sumDays);
-        }
-      } else {
-        const currentText = (totEl.textContent || '').trim();
-        const nextText = currentText.includes('일') ? `${sumDays}일` : String(sumDays);
-        if (currentText !== nextText) totEl.textContent = nextText;
-      }
-    }
-
-    function getKstDateKey(date = new Date()) {
-      const parts = new Intl.DateTimeFormat('en-CA', {
-        timeZone: 'Asia/Seoul',
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit'
-      }).formatToParts(date);
-      const y = parts.find(p => p.type === 'year')?.value;
-      const m = parts.find(p => p.type === 'month')?.value;
-      const d = parts.find(p => p.type === 'day')?.value;
-      return `${y}-${m}-${d}`;
-    }
-
-    function getLogsStore() {
-      if (typeof window.settlementLogs === 'object' && window.settlementLogs !== null) {
-        return window.settlementLogs;
-      }
-      window.settlementLogs = {};
-      return window.settlementLogs;
-    }
-
-    function ensureLog(dateKey = getKstDateKey()) {
-      const logs = getLogsStore();
-      if (!logs[dateKey]) {
-        logs[dateKey] = {
-          newDays: 0,
-          extendDays: 0,
-          refundDays: 0,
-          totalDays: 0,
-          updatedAt: Date.now()
-        };
-      }
-      return logs[dateKey];
-    }
-
-    function recalcTotalDays(dateKey = getKstDateKey(), touchTime = true) {
-      const entry = ensureLog(dateKey);
-      entry.newDays = Number(entry.newDays || 0);
-      entry.extendDays = Number(entry.extendDays || 0);
-      entry.refundDays = Number(entry.refundDays || 0);
-      entry.totalDays = Math.max(0, entry.newDays + entry.extendDays - entry.refundDays);
-      if (touchTime) entry.updatedAt = Date.now();
-      return entry;
-    }
-
-    function mergeSettlementLogs(localLogs = {}, remoteLogs = {}) {
-      const merged = {};
-      const keys = new Set([...Object.keys(remoteLogs || {}), ...Object.keys(localLogs || {})]);
-      for (const dateKey of keys) {
-        const r = remoteLogs?.[dateKey];
-        const l = localLogs?.[dateKey];
-        const pick = !r
-          ? l
-          : !l
-            ? r
-            : Number(l?.updatedAt || 0) > Number(r?.updatedAt || 0)
-              ? l
-              : r;
-        const newDays = Number(pick?.newDays || 0);
-        const extendDays = Number(pick?.extendDays || 0);
-        const refundDays = Number(pick?.refundDays || 0);
-        merged[dateKey] = {
-          newDays,
-          extendDays,
-          refundDays,
-          totalDays: Math.max(0, newDays + extendDays - refundDays),
-          updatedAt: Number(pick?.updatedAt || Date.now())
-        };
-      }
-      return merged;
-    }
-
-    function normalizeRemoteRow(row) {
-      if (!row) return null;
-      const raw = row.payload ?? row.value ?? row;
-      const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
-      if (!parsed || typeof parsed !== 'object') return null;
-
-      const updatedMs = row.updated_at
-        ? Date.parse(row.updated_at) || Number(parsed.savedAt || 0)
-        : Number(parsed.savedAt || 0);
-
-      return {
-        accounts: Array.isArray(parsed.accounts) ? parsed.accounts : [],
-        slots: Array.isArray(parsed.slots) ? parsed.slots : [],
-        settlementLogs: parsed.settlementLogs || parsed.logs || {},
-        savedAt: updatedMs
-      };
-    }
-
-    async function fetchRemoteSnapshot() {
-      const cfg = window.SYNC_CONFIG;
-      if (!cfg?.url || !cfg?.key) return null;
-      try {
-        const res = await fetch(
-          `${cfg.url}/rest/v1/kv_store?key=eq.${encodeURIComponent(KV_KEY)}&select=key,payload,updated_at`,
-          {
-            method: 'GET',
-            headers: {
-              apikey: cfg.key,
-              Authorization: `Bearer ${cfg.key}`
-            },
-            cache: 'no-store'
-          }
-        );
-        if (!res.ok) return null;
-        const rows = await res.json();
-        return normalizeRemoteRow(rows?.[0]);
-      } catch (_) {
-        return null;
-      }
-    }
-
-    let lastSentHash = '';
-    let lastPushPromise = Promise.resolve();
-
-    async function savePersistentState(reason = 'sync', force = false) {
-      lastPushPromise = lastPushPromise.catch(() => {}).then(async () => {
-        const logs = getLogsStore();
-        Object.keys(logs).forEach((k) => recalcTotalDays(k, false));
-
-        const payload = {
-          accounts: Array.isArray(window.accounts) ? window.accounts : [],
-          slots: Array.isArray(window.slots) ? window.slots : [],
-          settlementLogs: logs,
-          savedAt: Date.now(),
-          reason
-        };
-
-        const hash = JSON.stringify({
-          a: payload.accounts,
-          s: payload.slots,
-          l: payload.settlementLogs
-        });
-        if (!force && hash === lastSentHash) return;
-        lastSentHash = hash;
-
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-        } catch (_) {}
-
-        const cfg = window.SYNC_CONFIG;
-        if (cfg?.url && cfg?.key) {
-          try {
-            await fetch(`${cfg.url}/rest/v1/kv_store?on_conflict=key`, {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-                apikey: cfg.key,
-                Authorization: `Bearer ${cfg.key}`,
-                Prefer: 'resolution=merge-duplicates,return=minimal'
-              },
-              body: JSON.stringify([
-                {
-                  key: KV_KEY,
-                  payload,
-                  updated_at: new Date(payload.savedAt).toISOString()
-                }
-              ])
-            });
-          } catch (_) {}
-        }
-      });
-      return lastPushPromise;
-    }
-
-    function refreshUI() {
-      if (typeof window.renderSettlementLogs === 'function') window.renderSettlementLogs();
-      if (typeof window.renderSlots === 'function') window.renderSlots();
-      if (typeof window.renderAll === 'function') window.renderAll();
-      syncTotalDaysCardFromDOM();
-    }
-
-    let isSyncing = false;
-    async function syncNow(pushIfLocalNewer = false) {
-      if (isSyncing) return;
-      isSyncing = true;
-      try {
-        await lastPushPromise.catch(() => {});
-
-        let localSnap = null;
-        try {
-          localSnap = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-        } catch (_) {}
-
-        const remoteSnap = await fetchRemoteSnapshot();
-        const localTime = Number(localSnap?.savedAt || 0);
-        const remoteTime = Number(remoteSnap?.savedAt || 0);
-
-        window.settlementLogs = mergeSettlementLogs(
-          localSnap?.settlementLogs || window.settlementLogs,
-          remoteSnap?.settlementLogs
-        );
-
-        if (remoteSnap && remoteTime > localTime) {
-          if (remoteSnap.accounts.length || !Array.isArray(window.accounts)) {
-            window.accounts = remoteSnap.accounts;
-          }
-          if (remoteSnap.slots.length || !Array.isArray(window.slots)) {
-            window.slots = remoteSnap.slots;
-          }
-          lastSentHash = JSON.stringify({
-            a: window.accounts || [],
-            s: window.slots || [],
-            l: window.settlementLogs
-          });
-          try {
-            localStorage.setItem(
-              STORAGE_KEY,
-              JSON.stringify({
-                accounts: window.accounts || [],
-                slots: window.slots || [],
-                settlementLogs: window.settlementLogs,
-                savedAt: remoteTime,
-                reason: 'pull_remote'
-              })
-            );
-          } catch (_) {}
-          refreshUI();
-        } else if (localSnap && pushIfLocalNewer && localTime > remoteTime) {
-          if (Array.isArray(localSnap.accounts)) window.accounts = localSnap.accounts;
-          if (Array.isArray(localSnap.slots)) window.slots = localSnap.slots;
-          refreshUI();
-          await savePersistentState('push_local_newer', true);
-        } else {
-          refreshUI();
-        }
-      } finally {
-        isSyncing = false;
-      }
-    }
-
-    window.AdboostSettlement = {
-      onOpenSlot(slot, dateKey = getKstDateKey()) {
-        if (!slot || slot._openedLogged) return;
-        slot._openedLogged = true;
-        const days = Math.max(0, Number(slot.days ?? slot.remainingDays ?? 0));
-        const entry = ensureLog(dateKey);
-        entry.newDays += days;
-        recalcTotalDays(dateKey, true);
-        refreshUI();
-        savePersistentState('open_slot', true);
-      },
-      onStartSlot(slot, extraDays = 0, dateKey = getKstDateKey()) {
-        if (slot) {
-          slot.status = 'running';
-          slot.startedAt = slot.startedAt || new Date().toISOString();
-        }
-        const entry = ensureLog(dateKey);
-        if (Number(extraDays) > 0) entry.newDays += Number(extraDays);
-        recalcTotalDays(dateKey, true);
-        refreshUI();
-        savePersistentState('start_slot', true);
-      },
-      onExtendSlot(slot, extendDays, dateKey = getKstDateKey()) {
-        const days = Math.max(0, Number(extendDays || 0));
-        if (slot) {
-          slot.days = Number(slot.days || 0) + days;
-          slot.remainingDays = Number(slot.remainingDays || 0) + days;
-        }
-        const entry = ensureLog(dateKey);
-        entry.extendDays += days;
-        recalcTotalDays(dateKey, true);
-        refreshUI();
-        savePersistentState('extend_slot', true);
-      },
-      onRefundSlot(slot, refundDays, dateKey = getKstDateKey()) {
-        const days = Math.max(0, Number(refundDays || 0));
-        const entry = ensureLog(dateKey);
-        if (slot) {
-          const extToRevert = Math.max(0, Number(slot.extDays ?? slot.extendDays ?? 0));
-          if (extToRevert > 0) {
-            entry.extendDays = Math.max(0, Number(entry.extendDays || 0) - extToRevert);
-            slot.extDays = 0;
-            slot.extendDays = 0;
-          }
-          slot.status = 'refunded';
-          slot.locked = true;
-          slot.remainingDays = Math.max(0, Number(slot.remainingDays || 0) - days);
-        }
-        entry.refundDays += days;
-        recalcTotalDays(dateKey, true);
-        refreshUI();
-        savePersistentState('refund_slot', true);
-      },
-      recalcAllNow() {
-        const logs = getLogsStore();
-        Object.keys(logs).forEach((k) => recalcTotalDays(k, true));
-        refreshUI();
-        savePersistentState('recalc_all', true);
-      },
-      syncNow,
-      saveNow: (reason = 'manual') => savePersistentState(reason, true)
-    };
-
-    function clearPersistedAuth() {
-      try { sessionStorage.clear(); } catch () {}
-      try {
-        for (let i = localStorage.length - 1; i >= 0; i--) {
-          const key = localStorage.key(i);
-          if (!key) continue;
-          const lower = key.toLowerCase();
-          if (lower.includes('sync_state') || lower.includes('backup') || lower.includes('kv_store')) continue;
-          if (
-            SESSION_KEYS.includes(key) ||
-            lower.includes('session') ||
-            lower.includes('auth') ||
-            lower.includes('login') ||
-            lower.includes('user')
-          ) {
-            localStorage.removeItem(key);
-          }
-        }
-      } catch () {}
-    }
-
-    function showLoginScreen() {
-      const loginScreen =
-        document.getElementById('login-screen') ||
-        document.querySelector('.login-screen, .auth-wrapper, .login-wrapper');
-      if (loginScreen) {
-        loginScreen.classList.remove('hidden');
-        loginScreen.style.display = 'flex';
-      }
-      document.body.classList.remove('mobile-menu-open', 'logged-in');
-    }
-
-    function enforceLoginIfNoTabSession() {
-      if (sessionStorage.getItem(TAB_SESSION_KEY) !== '1') {
-        clearPersistedAuth();
-        showLoginScreen();
-      }
-    }
-
-    window.addEventListener('pagehide', clearPersistedAuth);
-    window.addEventListener('beforeunload', clearPersistedAuth);
-
-    window.addEventListener('pageshow', () => {
-      enforceLoginIfNoTabSession();
-      syncNow(false);
-    });
-
-    document.addEventListener('DOMContentLoaded', () => {
-      enforceLoginIfNoTabSession();
-      syncNow(false);
-    });
-
-    document.addEventListener('submit', (e) => {
-      const form = e.target;
-      if (form && (form.closest('#login-screen') || form.id === 'login-form')) {
-        try { sessionStorage.setItem(TAB_SESSION_KEY, '1'); } catch (_) {}
-        setTimeout(() => syncNow(false), 300);
-      }
-    });
-
-    document.addEventListener('click', (e) => {
-      const btn = e.target.closest('button, a');
-      if (!btn) return;
-      if (btn.closest('#login-screen') && (btn.textContent || '').includes('로그인')) {
-        try { sessionStorage.setItem(TAB_SESSION_KEY, '1'); } catch (_) {}
-      }
-      const txt = (btn.textContent || '').trim();
-      const cls = (btn.className || '').toString();
-      if (txt.includes('환불') || cls.includes('refund')) {
-        setTimeout(() => {
-          syncTotalDaysCardFromDOM();
-          savePersistentState('refund_click_sync', true);
-        }, 250);
-      }
-    });
-
-    setInterval(syncTotalDaysCardFromDOM, 1000);
-    setInterval(() => {
-      if (document.visibilityState === 'visible') syncNow(false);
-    }, POLL_INTERVAL_MS);
-
-    window.addEventListener('focus', () => {
-      enforceLoginIfNoTabSession();
-      syncNow(false);
-    });
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') {
-        enforceLoginIfNoTabSession();
-        syncNow(false);
-      }
-    });
-       // slots 배열에 담긴 status === '환불' / refundDays / newDays / extDays 기준으로 합계 카드 보정
-
-    function getSlotsArray() {
-      if (Array.isArray(window.slots) && window.slots.length) return window.slots;
-      if (window.state && Array.isArray(window.state.slots)) return window.state.slots;
-      return [];
-    }
-    function syncTotalFromSlotsData() {
-      const slotList = getSlotsArray();
-      if (!slotList.length) return;
-
-      let newSum = 0;
-      let extSum = 0;
-      let refundSum = 0;
-
-      for (const s of slotList) {
-        if (!s || typeof s !== 'object') continue;
-        newSum += Math.max(0, Number(s.newDays || 0));
-        if (s.status === '환불' || s.status === 'refunded') {
-          refundSum += Math.max(0, Number(s.refundDays || 0));
-        } else {
-          extSum += Math.max(0, Number(s.extDays ?? s.extendDays ?? 0));
-          refundSum += Math.max(0, Number(s.refundDays || 0));
-        }
-      }
-
-      const totalSum = Math.max(0, newSum + extSum - refundSum);
-      const totEl = findCardValueEl('전체 합계 일수');
-      if (!totEl) return;
-
-      const numberSpan = totEl.querySelector('span, strong, b');
-      if (numberSpan && /^-?\d+$/.test((numberSpan.textContent || '').trim())) {
-        if (numberSpan.textContent.trim() !== String(totalSum)) {
-          numberSpan.textContent = String(totalSum);
-        }
-      } else {
-        const currentText = (totEl.textContent || '').trim();
-        const nextText = currentText.includes('일') ? `${totalSum}일` : String(totalSum);
-        if (currentText !== nextText) totEl.textContent = nextText;
-      }
-    }
-
-    setInterval(syncTotalFromSlotsData, 1000);
-
-  })();
-</script>
-
 </body>
 </html>
