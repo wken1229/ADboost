@@ -1233,7 +1233,7 @@ const STORAGE_KEY = 'boost_platform_v8_reset';
 const LEGACY_KEYS = ['boost_platform_v7_clean', 'boost_platform_v6'];
 const BACKUP_KEY = 'boost_platform_backup_safe';
 
-const RESET_MARKER_KEY = 'adboost_final_launch_2026_12_24_v2';
+const RESET_MARKER_KEY = 'adboost_final_launch_2026_12_24_v3_clean';
 const defaultState = {
   updatedAt: Date.now(),
   users: [
@@ -1244,7 +1244,7 @@ const defaultState = {
   slots: [],
   dailyLedger: [],
   notices: [
-    { id: 1, title: '[안내] 애드 부스트(AD BOOST) 총판·대행사 권한 및 페이지네이션(최대 500페이지) 적용', author: 'wken12', date: '2026-12-24', content: '테스트 데이터 및 슬롯·정산 일수 초기화 완료. 최종 운영 버전으로 시작합니다.' }
+    { id: 1, title: '[안내] 애드 부스트(AD BOOST) 총판·대행사 권한 및 페이지네이션(최대 500페이지) 적용', author: 'wken12', date: '2026-12-24', content: '기존 슬롯 및 정산 일수 초기화 완료. 전체 합계 일수는 신규·연장 일수만 합산(환불 제외)됩니다.' }
   ]
 };
 
@@ -2780,7 +2780,7 @@ function addNotice() {
   (() => {
     const STORAGE_KEY = 'adboost_sync_state_v2';
     const KV_KEY = 'adboost_shared_state_v1';
-    if (localStorage.getItem('adboost_final_launch_2026_12_24_v2') !== '1') { localStorage.removeItem(STORAGE_KEY); }
+    if (localStorage.getItem('adboost_final_launch_2026_12_24_v3_clean') !== '1') { localStorage.removeItem(STORAGE_KEY); }
     const TAB_SESSION_KEY = 'adboost_active_tab_session';
     const POLL_INTERVAL_MS = 15000;
 
