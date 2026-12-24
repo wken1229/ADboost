@@ -2146,6 +2146,17 @@ function bulkAction(action, extendDays = 10) {
     if (action === 'refund') {
       const rawDays = (s.startDate && s.endDate) ? diffDaysInclusive(s.startDate, s.endDate) : (s.newDays || 10);
       const days = Math.max(1, Number(rawDays) || 10);
+      // 슬롯에 누적된 연장 일수(extDays / extendDays) 또는 기간 차이로 연장 일수 계산
+      let extToRevert = Math.max(0, Number(s.extDays ?? s.extendDays ?? 0));
+      if (extToRevert === 0 && s.type === '연장' && s.newDays && rawDays > s.newDays) {
+        extToRevert = rawDays - s.newDays;
+      }
+      if (extToRevert > 0) {
+        // 일별 원장에 마이너스(-) 연장 기록을 남겨 동기화 병합 시에도 전체 연장 일수에서 확실히 차감
+        logSettlementEvent(s.userId, '연장', -extToRevert, 0);
+        s.extDays = 0;
+        s.extendDays = 0;
+      }
       s.status = '환불';
       s.locked = true;
       s.refundDays = (s.refundDays || 0) + days;
@@ -2362,7 +2373,7 @@ function renderSettlement(el) {
 
   const targetLedger = settlementFilterDate ? scopedLedger.filter(e => e.date === settlementFilterDate) : scopedLedger;
   const allNewDays = targetLedger.filter(e => e.type === '신규').reduce((a, b) => a + (b.days || 0), 0);
-  const allExtDays = targetLedger.filter(e => e.type === '연장').reduce((a, b) => a + (b.days || 0), 0);
+  const allExtDays = Math.max(0, targetLedger.filter(e => e.type === '연장').reduce((a, b) => a + (b.days || 0), 0));
   const allRefDays = targetLedger.filter(e => e.type === '환불').reduce((a, b) => a + (b.days || 0), 0);
   const allTotal = Math.max(0, allNewDays + allExtDays - allRefDays);
 
@@ -3111,12 +3122,18 @@ function addNotice() {
       },
       onRefundSlot(slot, refundDays, dateKey = getKstDateKey()) {
         const days = Math.max(0, Number(refundDays || 0));
+        const entry = ensureLog(dateKey);
         if (slot) {
+          const extToRevert = Math.max(0, Number(slot.extDays ?? slot.extendDays ?? 0));
+          if (extToRevert > 0) {
+            entry.extendDays = Math.max(0, Number(entry.extendDays || 0) - extToRevert);
+            slot.extDays = 0;
+            slot.extendDays = 0;
+          }
           slot.status = 'refunded';
           slot.locked = true;
           slot.remainingDays = Math.max(0, Number(slot.remainingDays || 0) - days);
         }
-        const entry = ensureLog(dateKey);
         entry.refundDays += days;
         recalcTotalDays(dateKey, true);
         refreshUI();
@@ -3241,10 +3258,10 @@ function addNotice() {
       for (const s of slotList) {
         if (!s || typeof s !== 'object') continue;
         newSum += Math.max(0, Number(s.newDays || 0));
-        extSum += Math.max(0, Number(s.extDays ?? s.extendDays ?? 0));
         if (s.status === '환불' || s.status === 'refunded') {
           refundSum += Math.max(0, Number(s.refundDays || 0));
         } else {
+          extSum += Math.max(0, Number(s.extDays ?? s.extendDays ?? 0));
           refundSum += Math.max(0, Number(s.refundDays || 0));
         }
       }
