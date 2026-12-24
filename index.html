@@ -1718,11 +1718,10 @@ function renderDashboard(el) {
   const ledger = Array.isArray(state.dailyLedger) ? state.dailyLedger : [];
   const allDateLedger = targetDate ? ledger.filter(e => e.date === targetDate) : ledger;
 
-  const rawAdminNew = allDateLedger.filter(e => e.type === '신규').reduce((a, b) => a + (b.days || 0), 0);
+  const adminNew = allDateLedger.filter(e => e.type === '신규').reduce((a, b) => a + (b.days || 0), 0);
   const adminExt = allDateLedger.filter(e => e.type === '연장').reduce((a, b) => a + (b.days || 0), 0);
   const adminRef = allDateLedger.filter(e => e.type === '환불').reduce((a, b) => a + (b.days || 0), 0);
-  const adminNew = Math.max(0, rawAdminNew - adminRef);
-  const adminTotal = Math.max(0, adminNew + adminExt + adminRef);
+  const adminTotal = adminNew + adminExt + adminRef;
   const adminSlotCnt = allDateLedger.filter(e => e.type === '신규').reduce((a, b) => a + (b.count || 0), 0);
 
   const allSlots = getVisibleSlots().filter(s => (s.createdDate || s.startDate) === targetDate || s.startDate === targetDate);
@@ -2139,7 +2138,6 @@ function bulkAction(action, extendDays = 10) {
       s.status = '환불';
       s.locked = true;
       s.refundDays = (s.refundDays || 0) + days;
-      s.newDays = Math.max(0, (s.newDays || 0) - days);
       logSettlementEvent(s.userId, '환불', days, 1);
       processed++;
     }
@@ -2352,11 +2350,10 @@ function renderSettlement(el) {
   const scopedLedger = ledger.filter(entry => allowedIds.includes(entry.userId));
 
   const targetLedger = settlementFilterDate ? scopedLedger.filter(e => e.date === settlementFilterDate) : scopedLedger;
-  const rawAllNewDays = targetLedger.filter(e => e.type === '신규').reduce((a, b) => a + (b.days || 0), 0);
+  const allNewDays = targetLedger.filter(e => e.type === '신규').reduce((a, b) => a + (b.days || 0), 0);
   const allExtDays = targetLedger.filter(e => e.type === '연장').reduce((a, b) => a + (b.days || 0), 0);
   const allRefDays = targetLedger.filter(e => e.type === '환불').reduce((a, b) => a + (b.days || 0), 0);
-  const allNewDays = Math.max(0, rawAllNewDays - allRefDays);
-  const allTotal = Math.max(0, allNewDays + allExtDays + allRefDays);
+  const allTotal = allNewDays + allExtDays + allRefDays;
 
   const dailyMap = {};
   scopedLedger.forEach(item => {
@@ -2392,14 +2389,13 @@ function renderSettlement(el) {
     const eList = uLedger.filter(x => x.type === '연장');
     const rList = uLedger.filter(x => x.type === '환불');
 
-    const nRaw = nList.reduce((a, b) => a + (b.days || 0), 0);
+    const n = nList.reduce((a, b) => a + (b.days || 0), 0);
     const nCnt = nList.reduce((a, b) => a + (b.count || 0), 0);
     const e = eList.reduce((a, b) => a + (b.days || 0), 0);
     const eCnt = eList.reduce((a, b) => a + (b.count || 0), 0);
     const r = rList.reduce((a, b) => a + (b.days || 0), 0);
     const rCnt = rList.reduce((a, b) => a + (b.count || 0), 0);
-    const n = Math.max(0, nRaw - r);
-    return { u, cnt: nCnt, n, nCnt, e, eCnt, r, rCnt, t: Math.max(0, n + e + r) };
+    return { u, cnt: nCnt, n, nCnt, e, eCnt, r, rCnt, t: n + e + r };
   });
 
   el.innerHTML = `
@@ -2442,8 +2438,8 @@ function renderSettlement(el) {
               ? (dailyRows.length === 0
                 ? `<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--text-muted);">해당 날짜의 정산 기록이 없습니다.</td></tr>`
                 : dailyRows.map(r => {
-                    const netNew = Math.max(0, r.newDays - r.refDays);
-                    const tot = Math.max(0, netNew + r.extDays + r.refDays);
+                    const netNew = r.newDays;
+                    const tot = netNew + r.extDays + r.refDays;
                     return `<tr>
                       <td><strong>${r.date}</strong> <span style="color:var(--text-muted);">(${r.weekday})</span></td>
                       <td style="color:var(--status-run);"><strong>${netNew}일</strong> <span style="font-size:11px;color:var(--text-muted);">(${r.newCnt}건)</span></td>
@@ -2453,8 +2449,8 @@ function renderSettlement(el) {
                     </tr>`;
                   }).join(''))
               : wdRows.map(r => {
-                  const netNew = Math.max(0, r.newDays - r.refDays);
-                  const tot = Math.max(0, netNew + r.extDays + r.refDays);
+                  const netNew = r.newDays;
+                  const tot = netNew + r.extDays + r.refDays;
                   return `<tr>
                     <td><strong>${r.weekday}요일</strong></td>
                     <td style="color:var(--status-run);"><strong>${netNew}일</strong> <span style="font-size:11px;color:var(--text-muted);">(${r.newCnt}건)</span></td>
@@ -2878,7 +2874,7 @@ function addNotice() {
       entry.newDays = Number(entry.newDays || 0);
       entry.extendDays = Number(entry.extendDays || 0);
       entry.refundDays = Number(entry.refundDays || 0);
-      entry.totalDays = Math.max(0, entry.newDays + entry.extendDays + entry.refundDays);
+      entry.totalDays = entry.newDays + entry.extendDays + entry.refundDays;
       if (touchTime) entry.updatedAt = Date.now();
       return entry;
     }
