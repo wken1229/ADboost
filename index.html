@@ -3110,6 +3110,44 @@ function addNotice() {
         syncNow(false);
       }
     });
+       // slots 배열에 담긴 status === '환불' / refundDays / newDays / extDays 기준으로 합계 카드 보정
+    function syncTotalFromSlotsData() {
+      const slotList = Array.isArray(window.slots) ? window.slots : [];
+      if (!slotList.length) return;
+
+      let newSum = 0;
+      let extSum = 0;
+      let refundSum = 0;
+
+      for (const s of slotList) {
+        if (!s || typeof s !== 'object') continue;
+        newSum += Math.max(0, Number(s.newDays || 0));
+        extSum += Math.max(0, Number(s.extDays ?? s.extendDays ?? 0));
+        if (s.status === '환불' || s.status === 'refunded') {
+          refundSum += Math.max(0, Number(s.refundDays || 0));
+        } else {
+          refundSum += Math.max(0, Number(s.refundDays || 0));
+        }
+      }
+
+      const totalSum = newSum + extSum + refundSum;
+      const totEl = findCardValueEl('전체 합계 일수');
+      if (!totEl) return;
+
+      const numberSpan = totEl.querySelector('span, strong, b');
+      if (numberSpan && /^-?\d+$/.test((numberSpan.textContent || '').trim())) {
+        if (numberSpan.textContent.trim() !== String(totalSum)) {
+          numberSpan.textContent = String(totalSum);
+        }
+      } else {
+        const currentText = (totEl.textContent || '').trim();
+        const nextText = currentText.includes('일') ? `${totalSum}일` : String(totalSum);
+        if (currentText !== nextText) totEl.textContent = nextText;
+      }
+    }
+
+    setInterval(syncTotalFromSlotsData, 1000);
+
   })();
 </script>
 
