@@ -2669,7 +2669,7 @@ function addNotice() {
     const STORAGE_KEY = 'adboost_sync_state_v2';
     const KV_KEY = 'adboost_shared_state';
     const TAB_SESSION_KEY = 'adboost_active_tab_session';
-    const POLL_INTERVAL_MS = 8000; // 8초마다 PC·모바일 동기화 확인
+    const POLL_INTERVAL_MS = 5000;
 
     const SESSION_KEYS = [
       'adboost_session',
@@ -2715,71 +2715,59 @@ function addNotice() {
       return logs[dateKey];
     }
 
-    // 환불 일수 + 신규 + 연장 모두 합산해 전체 합계 일수에 반영
-    function recalcTotalDays(dateKey = getKstDateKey()) {
+    // 신규 + 연장 + 환불을 모두 합산해 전체 합계 일수에 반영
+    function recalcTotalDays(dateKey = getKstDateKey(), touchTime = true) {
       const entry = ensureLog(dateKey);
       entry.newDays = Number(entry.newDays || 0);
       entry.extendDays = Number(entry.extendDays || 0);
       entry.refundDays = Number(entry.refundDays || 0);
       entry.totalDays = Math.max(0, entry.newDays + entry.extendDays + entry.refundDays);
-      entry.updatedAt = Date.now();
+      if (touchTime) entry.updatedAt = Date.now();
       return entry;
     }
 
     function syncSettlementDOM() {
       const logs = getLogsStore();
       const todayKey = getKstDateKey();
-      const entry = recalcTotalDays(todayKey);
+      const todayEntry = recalcTotalDays(todayKey, false);
 
-      // 전체 합계 일수(모든 날짜 누적 합계가 필요한 경우와 오늘 합계 표시 모두 대응)
-      const allDatesSum = Object.values(logs).reduce((acc, row) => {
-        const n = Number(row?.newDays || 0);
-        const e = Number(row?.extendDays || 0);
-        const r = Number(row?.refundDays || 0);
-        return acc + Math.max(0, n + e + r);
-      }, 0);
-
-      const refundSum = Object.values(logs).reduce(
-        (acc, row) => acc + Number(row?.refundDays || 0),
-        0
-      );
-
-      document.querySelectorAll(
-        '[data-settlement="refund"], #refund-days, #summary-refund-days, .refund-days-value'
-      ).forEach(el => {
-        el.textContent = String(entry.refundDays || refundSum);
+      let totalRefundAll = 0;
+      let totalAllDays = 0;
+      Object.keys(logs).forEach((k) => {
+        const row = recalcTotalDays(k, false);
+        totalRefundAll += row.refundDays;
+        totalAllDays += row.totalDays;
       });
 
       document.querySelectorAll(
-        '[data-settlement="total"], #total-days, #summary-total-days, .total-days-value'
-      ).forEach(el => {
-        el.textContent = String(entry.totalDays || allDatesSum);
+        '[data-settlement="refund"], #refund-days, #summary-refund-days, .refund-days-value'
+      ).forEach((el) => {
+        el.textContent = String(todayEntry.refundDays || totalRefundAll);
+      });
+
+      document.querySelectorAll(
+        '[data-settlement="total"], #total-days, #summary-total-days, .total-days-value, [data-settlement="grand-total"]'
+      ).forEach((el) => {
+        el.textContent = String(totalAllDays);
       });
     }
 
     function mergeSettlementLogs(localLogs = {}, remoteLogs = {}) {
       const merged = {};
-      const allKeys = new Set([
-        ...Object.keys(remoteLogs || {}),
-        ...Object.keys(localLogs || {})
-      ]);
-
-      for (const dateKey of allKeys) {
-        const rEntry = remoteLogs?.[dateKey];
-        const lEntry = localLogs?.[dateKey];
-        const pick =
-          !rEntry
-            ? lEntry
-            : !lEntry
-              ? rEntry
-              : Number(lEntry?.updatedAt || 0) >= Number(rEntry?.updatedAt || 0)
-                ? lEntry
-                : rEntry;
-
+      const keys = new Set([...Object.keys(remoteLogs || {}), ...Object.keys(localLogs || {})]);
+      for (const dateKey of keys) {
+        const r = remoteLogs?.[dateKey];
+        const l = localLogs?.[dateKey];
+        const pick = !r
+          ? l
+          : !l
+            ? r
+            : Number(l?.updatedAt || 0) > Number(r?.updatedAt || 0)
+              ? l
+              : r;
         const newDays = Number(pick?.newDays || 0);
         const extendDays = Number(pick?.extendDays || 0);
         const refundDays = Number(pick?.refundDays || 0);
-
         merged[dateKey] = {
           newDays,
           extendDays,
@@ -2816,37 +2804,42 @@ function addNotice() {
       }
     }
 
+    let lastPushPromise = Promise.resolve();
     async function savePersistentState(reason = 'sync') {
-      const logs = getLogsStore();
-      Object.keys(logs).forEach(k => recalcTotalDays(k));
+      lastPushPromise = lastPushPromise.catch(() => {}).then(async () => {
+        const logs = getLogsStore();
+        Object.keys(logs).forEach((k) => recalcTotalDays(k, false));
 
-      const snapshot = {
-        accounts: Array.isArray(window.accounts) ? window.accounts : [],
-        slots: Array.isArray(window.slots) ? window.slots : [],
-        settlementLogs: logs,
-        savedAt: Date.now(),
-        reason
-      };
+        const now = Date.now();
+        const snapshot = {
+          accounts: Array.isArray(window.accounts) ? window.accounts : [],
+          slots: Array.isArray(window.slots) ? window.slots : [],
+          settlementLogs: logs,
+          savedAt: now,
+          reason
+        };
 
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
-      } catch (_) {}
-
-      const cfg = window.SYNC_CONFIG;
-      if (cfg?.url && cfg?.key) {
         try {
-          await fetch(`${cfg.url}/rest/v1/kv_store?on_conflict=key`, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              apikey: cfg.key,
-              Authorization: `Bearer ${cfg.key}`,
-              Prefer: 'resolution=merge-duplicates,return=minimal'
-            },
-            body: JSON.stringify([{ key: KV_KEY, value: snapshot }])
-          });
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
         } catch (_) {}
-      }
+
+        const cfg = window.SYNC_CONFIG;
+        if (cfg?.url && cfg?.key) {
+          try {
+            await fetch(`${cfg.url}/rest/v1/kv_store?on_conflict=key`, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                apikey: cfg.key,
+                Authorization: `Bearer ${cfg.key}`,
+                Prefer: 'resolution=merge-duplicates,return=minimal'
+              },
+              body: JSON.stringify([{ key: KV_KEY, value: snapshot }])
+            });
+          } catch (_) {}
+        }
+      });
+      return lastPushPromise;
     }
 
     function refreshUI() {
@@ -2857,28 +2850,30 @@ function addNotice() {
     }
 
     let isSyncing = false;
-    async function syncNow(forcePushLocalIfNewer = true) {
+    async function syncNow(pushIfLocalNewer = true) {
       if (isSyncing) return;
       isSyncing = true;
       try {
-        let localSnapshot = null;
+        await lastPushPromise.catch(() => {});
+
+        let localSnap = null;
         try {
-          localSnapshot = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+          localSnap = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
         } catch (_) {}
 
-        const remoteSnapshot = await fetchRemoteSnapshot();
-        const localTime = Number(localSnapshot?.savedAt || 0);
-        const remoteTime = Number(remoteSnapshot?.savedAt || 0);
+        const remoteSnap = await fetchRemoteSnapshot();
+        const localTime = Number(localSnap?.savedAt || 0);
+        const remoteTime = Number(remoteSnap?.savedAt || 0);
 
         const mergedLogs = mergeSettlementLogs(
-          localSnapshot?.settlementLogs || window.settlementLogs,
-          remoteSnapshot?.settlementLogs
+          localSnap?.settlementLogs || window.settlementLogs,
+          remoteSnap?.settlementLogs
         );
         window.settlementLogs = mergedLogs;
 
-        if (remoteSnapshot && remoteTime >= localTime) {
-          if (Array.isArray(remoteSnapshot.accounts)) window.accounts = remoteSnapshot.accounts;
-          if (Array.isArray(remoteSnapshot.slots)) window.slots = remoteSnapshot.slots;
+        if (remoteSnap && remoteTime > localTime) {
+          if (Array.isArray(remoteSnap.accounts)) window.accounts = remoteSnap.accounts;
+          if (Array.isArray(remoteSnap.slots)) window.slots = remoteSnap.slots;
           try {
             localStorage.setItem(
               STORAGE_KEY,
@@ -2892,11 +2887,15 @@ function addNotice() {
             );
           } catch (_) {}
           refreshUI();
-        } else if (localSnapshot && forcePushLocalIfNewer) {
-          if (Array.isArray(localSnapshot.accounts)) window.accounts = localSnapshot.accounts;
-          if (Array.isArray(localSnapshot.slots)) window.slots = localSnapshot.slots;
+        } else if (localSnap && pushIfLocalNewer && localTime >= remoteTime) {
+          if (Array.isArray(localSnap.accounts)) window.accounts = localSnap.accounts;
+          if (Array.isArray(localSnap.slots)) window.slots = localSnap.slots;
           refreshUI();
-          await savePersistentState('push_local_newer');
+          await savePersistentState('push_local_bidirectional');
+        } else if (remoteSnap) {
+          if (Array.isArray(remoteSnap.accounts)) window.accounts = remoteSnap.accounts;
+          if (Array.isArray(remoteSnap.slots)) window.slots = remoteSnap.slots;
+          refreshUI();
         } else {
           refreshUI();
         }
@@ -2912,7 +2911,7 @@ function addNotice() {
         const days = Math.max(0, Number(slot.days ?? slot.remainingDays ?? 0));
         const entry = ensureLog(dateKey);
         entry.newDays += days;
-        recalcTotalDays(dateKey);
+        recalcTotalDays(dateKey, true);
         refreshUI();
         savePersistentState('open_slot');
       },
@@ -2923,7 +2922,7 @@ function addNotice() {
         }
         const entry = ensureLog(dateKey);
         if (Number(extraDays) > 0) entry.newDays += Number(extraDays);
-        recalcTotalDays(dateKey);
+        recalcTotalDays(dateKey, true);
         refreshUI();
         savePersistentState('start_slot');
       },
@@ -2935,7 +2934,7 @@ function addNotice() {
         }
         const entry = ensureLog(dateKey);
         entry.extendDays += days;
-        recalcTotalDays(dateKey);
+        recalcTotalDays(dateKey, true);
         refreshUI();
         savePersistentState('extend_slot');
       },
@@ -2948,20 +2947,21 @@ function addNotice() {
         }
         const entry = ensureLog(dateKey);
         entry.refundDays += days;
-        recalcTotalDays(dateKey);
+        recalcTotalDays(dateKey, true);
         refreshUI();
         savePersistentState('refund_slot');
       },
       recalcAllNow() {
         const logs = getLogsStore();
-        Object.keys(logs).forEach(k => recalcTotalDays(k));
+        Object.keys(logs).forEach((k) => recalcTotalDays(k, true));
         refreshUI();
+        savePersistentState('recalc_all');
       },
       syncNow,
       saveNow: savePersistentState
     };
 
-    // 환불 버튼 클릭 시 환불 일수·전체 합계 일수 즉시 재계산 및 서버 저장
+    // 환불 버튼 클릭 시 환불 일수·전체 합계 일수 즉시 재계산 및 양방향 저장
     document.addEventListener('click', (e) => {
       const btn = e.target.closest('button, a');
       if (!btn) return;
@@ -2971,22 +2971,25 @@ function addNotice() {
         setTimeout(() => {
           const dateKey = getKstDateKey();
           const entry = ensureLog(dateKey);
-          const inputDays = Number(
-            document.querySelector('input[name*="refund" i], #refund-days-input, .refund-days-input')?.value || 0
+          const input = document.querySelector(
+            'input[name*="refund" i], #refund-days-input, .refund-days-input'
           );
-          if (inputDays > 0 && !btn.dataset.refundApplied) {
+          const inputDays = Number(input?.value || 0);
+          if (inputDays > 0 && btn.dataset.refundApplied !== '1') {
             entry.refundDays += inputDays;
+            btn.dataset.refundApplied = '1';
+            setTimeout(() => { delete btn.dataset.refundApplied; }, 1000);
           }
-          recalcTotalDays(dateKey);
+          recalcTotalDays(dateKey, true);
           refreshUI();
-          savePersistentState('refund_button_sync');
-        }, 200);
+          savePersistentState('refund_click_sync');
+        }, 250);
       }
     });
 
     // 창/탭 닫을 때만 로그인 세션 초기화 (백업 데이터는 유지)
     function clearPersistedAuth() {
-      try { sessionStorage.clear(); } catch (_) {}
+      try { sessionStorage.clear(); } catch () {}
       try {
         for (let i = localStorage.length - 1; i >= 0; i--) {
           const key = localStorage.key(i);
@@ -3003,7 +3006,7 @@ function addNotice() {
             localStorage.removeItem(key);
           }
         }
-      } catch (_) {}
+      } catch () {}
     }
 
     function showLoginScreen() {
@@ -3036,10 +3039,9 @@ function addNotice() {
       syncNow(true);
     });
 
+    window.addEventListener('focus', () => syncNow(true));
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') {
-        syncNow(true);
-      }
+      if (document.visibilityState === 'visible') syncNow(true);
     });
 
     document.addEventListener('submit', (e) => {
@@ -3051,9 +3053,7 @@ function addNotice() {
     });
 
     setInterval(() => {
-      if (document.visibilityState === 'visible') {
-        syncNow(false);
-      }
+      if (document.visibilityState === 'visible') syncNow(true);
     }, POLL_INTERVAL_MS);
   })();
 </script>
