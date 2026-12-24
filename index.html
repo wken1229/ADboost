@@ -1583,7 +1583,7 @@ const SESSION_VIEW_KEY = 'adboost_session_view';
 function enterApp(user, initialView) {
   currentUser = user;
   try {
-    localStorage.setItem(SESSION_USER_KEY, user.id);
+    sessionStorage.setItem(SESSION_USER_KEY, user.id);
   } catch (e) {}
   document.getElementById('login-screen').style.display = 'none';
   document.getElementById('app').style.display = 'block';
@@ -1596,16 +1596,27 @@ function enterApp(user, initialView) {
 }
 
 function restoreSession() {
+  // 새 접속/창 닫기 후에는 자동 로그인하지 않고 로그인 화면 유지 (F5/새로고침 시 sessionStorage로 유지)
   try {
-    const savedId = localStorage.getItem(SESSION_USER_KEY);
-    if (!savedId) return;
-    const found = state.users.find(u => u.id === savedId);
-    if (!found) {
-      localStorage.removeItem(SESSION_USER_KEY);
-      localStorage.removeItem(SESSION_VIEW_KEY);
+    localStorage.removeItem(SESSION_USER_KEY);
+    localStorage.removeItem(SESSION_VIEW_KEY);
+    const savedId = sessionStorage.getItem(SESSION_USER_KEY);
+    if (!savedId) {
+      currentUser = null;
+      document.getElementById('app').style.display = 'none';
+      document.getElementById('login-screen').style.display = 'flex';
       return;
     }
-    const savedView = localStorage.getItem(SESSION_VIEW_KEY) || 'place';
+    const found = state.users.find(u => u.id === savedId);
+    if (!found) {
+      sessionStorage.removeItem(SESSION_USER_KEY);
+      sessionStorage.removeItem(SESSION_VIEW_KEY);
+      currentUser = null;
+      document.getElementById('app').style.display = 'none';
+      document.getElementById('login-screen').style.display = 'flex';
+      return;
+    }
+    const savedView = sessionStorage.getItem(SESSION_VIEW_KEY) || 'place';
     enterApp(found, savedView);
   } catch (e) {}
 }
@@ -1613,6 +1624,8 @@ function restoreSession() {
 function logout() {
   currentUser = null;
   try {
+    sessionStorage.removeItem(SESSION_USER_KEY);
+    sessionStorage.removeItem(SESSION_VIEW_KEY);
     localStorage.removeItem(SESSION_USER_KEY);
     localStorage.removeItem(SESSION_VIEW_KEY);
   } catch (e) {}
@@ -1633,7 +1646,7 @@ document.querySelectorAll('.nav-item').forEach(el => {
 function switchView(view) {
   currentView = view;
   try {
-    if (currentUser) localStorage.setItem(SESSION_VIEW_KEY, view);
+    if (currentUser) sessionStorage.setItem(SESSION_VIEW_KEY, view);
   } catch (e) {}
   document.querySelectorAll('.nav-item').forEach(el => el.classList.toggle('active', el.dataset.view === view));
   const titles = {
@@ -1665,7 +1678,7 @@ function renderDashboard(el) {
   const adminExt = allDateLedger.filter(e => e.type === '연장').reduce((a, b) => a + (b.days || 0), 0);
   const adminRef = allDateLedger.filter(e => e.type === '환불').reduce((a, b) => a + (b.days || 0), 0);
   const adminNew = Math.max(0, rawAdminNew - adminRef);
-  const adminTotal = Math.max(0, adminNew + adminExt);
+  const adminTotal = Math.max(0, adminNew + adminExt + adminRef);
   const adminSlotCnt = allDateLedger.filter(e => e.type === '신규').reduce((a, b) => a + (b.count || 0), 0);
 
   const allSlots = getVisibleSlots().filter(s => (s.createdDate || s.startDate) === targetDate || s.startDate === targetDate);
@@ -2292,7 +2305,7 @@ function renderSettlement(el) {
   const allExtDays = targetLedger.filter(e => e.type === '연장').reduce((a, b) => a + (b.days || 0), 0);
   const allRefDays = targetLedger.filter(e => e.type === '환불').reduce((a, b) => a + (b.days || 0), 0);
   const allNewDays = Math.max(0, rawAllNewDays - allRefDays);
-  const allTotal = Math.max(0, allNewDays + allExtDays);
+  const allTotal = Math.max(0, allNewDays + allExtDays + allRefDays);
 
   const dailyMap = {};
   scopedLedger.forEach(item => {
@@ -2335,7 +2348,7 @@ function renderSettlement(el) {
     const r = rList.reduce((a, b) => a + (b.days || 0), 0);
     const rCnt = rList.reduce((a, b) => a + (b.count || 0), 0);
     const n = Math.max(0, nRaw - r);
-    return { u, cnt: nCnt, n, nCnt, e, eCnt, r, rCnt, t: Math.max(0, n + e) };
+    return { u, cnt: nCnt, n, nCnt, e, eCnt, r, rCnt, t: Math.max(0, n + e + r) };
   });
 
   el.innerHTML = `
@@ -2379,7 +2392,7 @@ function renderSettlement(el) {
                 ? `<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--text-muted);">해당 날짜의 정산 기록이 없습니다.</td></tr>`
                 : dailyRows.map(r => {
                     const netNew = Math.max(0, r.newDays - r.refDays);
-                    const tot = Math.max(0, netNew + r.extDays);
+                    const tot = Math.max(0, netNew + r.extDays + r.refDays);
                     return `<tr>
                       <td><strong>${r.date}</strong> <span style="color:var(--text-muted);">(${r.weekday})</span></td>
                       <td style="color:var(--status-run);"><strong>${netNew}일</strong> <span style="font-size:11px;color:var(--text-muted);">(${r.newCnt}건)</span></td>
@@ -2390,7 +2403,7 @@ function renderSettlement(el) {
                   }).join(''))
               : wdRows.map(r => {
                   const netNew = Math.max(0, r.newDays - r.refDays);
-                  const tot = Math.max(0, netNew + r.extDays);
+                  const tot = Math.max(0, netNew + r.extDays + r.refDays);
                   return `<tr>
                     <td><strong>${r.weekday}요일</strong></td>
                     <td style="color:var(--status-run);"><strong>${netNew}일</strong> <span style="font-size:11px;color:var(--text-muted);">(${r.newCnt}건)</span></td>
@@ -2654,7 +2667,7 @@ function addNotice() {
     btn.addEventListener('click', () => toggleMenu());
     backdrop.addEventListener('click', () => toggleMenu(true));
     document.addEventListener('click', (e) => {
-      if (e.target.closest('.sidebar a, .sidebar button, aside a, aside button')) {
+      if (e.target.closest('.sidebar .nav-item, .sidebar a, .sidebar button, aside .nav-item, aside a, aside button')) {
         toggleMenu(true);
       }
     });
@@ -3020,7 +3033,7 @@ function addNotice() {
     };
 
     function clearPersistedAuth() {
-      try { sessionStorage.clear(); } catch () {}
+      try { sessionStorage.removeItem(TAB_SESSION_KEY); } catch () {}
       try {
         for (let i = localStorage.length - 1; i >= 0; i--) {
           const key = localStorage.key(i);
