@@ -2667,9 +2667,9 @@ function addNotice() {
 <script>
   (() => {
     const STORAGE_KEY = 'adboost_sync_state_v2';
-    const KV_KEY = 'adboost_shared_state';
+    const KV_KEY = 'adboost_shared_state_v1';
     const TAB_SESSION_KEY = 'adboost_active_tab_session';
-    const POLL_INTERVAL_MS = 5000;
+    const POLL_INTERVAL_MS = 15000;
 
     const SESSION_KEYS = [
       'adboost_session',
@@ -2680,27 +2680,21 @@ function addNotice() {
       'sessionUser'
     ];
 
-    // ===== 1. 카드 텍스트 기반으로 '전체 합계 일수' = 신규 + 연장 + 환불 강제 동기화 =====
     function findCardValueEl(labelText) {
       const nodes = document.querySelectorAll('div, span, p, h3, h4, td, th, label');
       for (const el of nodes) {
         if (el.children.length > 0) continue;
         const txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
         if (txt === labelText) {
-          // 같은 카드(부모 또는 그 위 부모) 안에서 숫자("0일", "30일" 등) 요소 찾기
           const card = el.parentElement;
           if (!card) continue;
           const candidates = card.querySelectorAll('div, span, strong, b, p, h1, h2, h3');
           for (const c of candidates) {
             if (c === el) continue;
             const cTxt = (c.textContent || '').replace(/\s+/g, '').trim();
-            if (/^-?\d+일?$/.test(cTxt)) {
-              return c;
-            }
+            if (/^-?\d+일?$/.test(cTxt)) return c;
           }
-          // 형제 요소에 숫자가 있는 경우
-          const next = el.nextElementSibling;
-          if (next) return next;
+          if (el.nextElementSibling) return el.nextElementSibling;
         }
       }
       return null;
@@ -2717,32 +2711,25 @@ function addNotice() {
       const extEl = findCardValueEl('전체 연장 일수');
       const refEl = findCardValueEl('전체 환불 일수');
       const totEl = findCardValueEl('전체 합계 일수');
-
       if (!totEl) return;
 
-      const newDays = Math.max(0, parseDays(newEl));
-      const extDays = Math.max(0, parseDays(extEl));
-      const refDays = Math.max(0, parseDays(refEl));
-      const sumDays = newDays + extDays + refDays;
+      const sumDays =
+        Math.max(0, parseDays(newEl)) +
+        Math.max(0, parseDays(extEl)) +
+        Math.max(0, parseDays(refEl));
 
-      const currentText = (totEl.textContent || '').trim();
-      const targetNumberOnly = !currentText.includes('일');
-
-      // 숫자만 있는 span(예: <span>30</span>일)이면 숫자만, "30일" 통짜면 단위 포함해서 교체
       const numberSpan = totEl.querySelector('span, strong, b');
       if (numberSpan && /^-?\d+$/.test((numberSpan.textContent || '').trim())) {
         if (numberSpan.textContent.trim() !== String(sumDays)) {
           numberSpan.textContent = String(sumDays);
         }
       } else {
-        const nextText = targetNumberOnly ? String(sumDays) : `${sumDays}일`;
-        if (currentText !== nextText) {
-          totEl.textContent = nextText;
-        }
+        const currentText = (totEl.textContent || '').trim();
+        const nextText = currentText.includes('일') ? `${sumDays}일` : String(sumDays);
+        if (currentText !== nextText) totEl.textContent = nextText;
       }
     }
 
-    // ===== 2. 정산 로그 & Supabase 양방향 동기화 =====
     function getKstDateKey(date = new Date()) {
       const parts = new Intl.DateTimeFormat('en-CA', {
         timeZone: 'Asia/Seoul',
@@ -2815,12 +2802,30 @@ function addNotice() {
       return merged;
     }
 
+    function normalizeRemoteRow(row) {
+      if (!row) return null;
+      const raw = row.payload ?? row.value ?? row;
+      const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+      if (!parsed || typeof parsed !== 'object') return null;
+
+      const updatedMs = row.updated_at
+        ? Date.parse(row.updated_at) || Number(parsed.savedAt || 0)
+        : Number(parsed.savedAt || 0);
+
+      return {
+        accounts: Array.isArray(parsed.accounts) ? parsed.accounts : [],
+        slots: Array.isArray(parsed.slots) ? parsed.slots : [],
+        settlementLogs: parsed.settlementLogs || parsed.logs || {},
+        savedAt: updatedMs
+      };
+    }
+
     async function fetchRemoteSnapshot() {
       const cfg = window.SYNC_CONFIG;
       if (!cfg?.url || !cfg?.key) return null;
       try {
         const res = await fetch(
-          `${cfg.url}/rest/v1/kv_store?key=eq.${encodeURIComponent(KV_KEY)}&select=value`,
+          `${cfg.url}/rest/v1/kv_store?key=eq.${encodeURIComponent(KV_KEY)}&select=key,payload,updated_at`,
           {
             method: 'GET',
             headers: {
@@ -2832,21 +2837,21 @@ function addNotice() {
         );
         if (!res.ok) return null;
         const rows = await res.json();
-        const raw = rows?.[0]?.value;
-        if (!raw) return null;
-        return typeof raw === 'string' ? JSON.parse(raw) : raw;
+        return normalizeRemoteRow(rows?.[0]);
       } catch (_) {
         return null;
       }
     }
 
+    let lastSentHash = '';
     let lastPushPromise = Promise.resolve();
-    async function savePersistentState(reason = 'sync') {
+
+    async function savePersistentState(reason = 'sync', force = false) {
       lastPushPromise = lastPushPromise.catch(() => {}).then(async () => {
         const logs = getLogsStore();
         Object.keys(logs).forEach((k) => recalcTotalDays(k, false));
 
-        const snapshot = {
+        const payload = {
           accounts: Array.isArray(window.accounts) ? window.accounts : [],
           slots: Array.isArray(window.slots) ? window.slots : [],
           settlementLogs: logs,
@@ -2854,8 +2859,16 @@ function addNotice() {
           reason
         };
 
+        const hash = JSON.stringify({
+          a: payload.accounts,
+          s: payload.slots,
+          l: payload.settlementLogs
+        });
+        if (!force && hash === lastSentHash) return;
+        lastSentHash = hash;
+
         try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
         } catch (_) {}
 
         const cfg = window.SYNC_CONFIG;
@@ -2869,7 +2882,13 @@ function addNotice() {
                 Authorization: `Bearer ${cfg.key}`,
                 Prefer: 'resolution=merge-duplicates,return=minimal'
               },
-              body: JSON.stringify([{ key: KV_KEY, value: snapshot }])
+              body: JSON.stringify([
+                {
+                  key: KV_KEY,
+                  payload,
+                  updated_at: new Date(payload.savedAt).toISOString()
+                }
+              ])
             });
           } catch (_) {}
         }
@@ -2885,7 +2904,7 @@ function addNotice() {
     }
 
     let isSyncing = false;
-    async function syncNow(pushIfLocalNewer = true) {
+    async function syncNow(pushIfLocalNewer = false) {
       if (isSyncing) return;
       isSyncing = true;
       try {
@@ -2906,8 +2925,17 @@ function addNotice() {
         );
 
         if (remoteSnap && remoteTime > localTime) {
-          if (Array.isArray(remoteSnap.accounts)) window.accounts = remoteSnap.accounts;
-          if (Array.isArray(remoteSnap.slots)) window.slots = remoteSnap.slots;
+          if (remoteSnap.accounts.length || !Array.isArray(window.accounts)) {
+            window.accounts = remoteSnap.accounts;
+          }
+          if (remoteSnap.slots.length || !Array.isArray(window.slots)) {
+            window.slots = remoteSnap.slots;
+          }
+          lastSentHash = JSON.stringify({
+            a: window.accounts || [],
+            s: window.slots || [],
+            l: window.settlementLogs
+          });
           try {
             localStorage.setItem(
               STORAGE_KEY,
@@ -2921,11 +2949,11 @@ function addNotice() {
             );
           } catch (_) {}
           refreshUI();
-        } else if (localSnap && pushIfLocalNewer && localTime >= remoteTime) {
+        } else if (localSnap && pushIfLocalNewer && localTime > remoteTime) {
           if (Array.isArray(localSnap.accounts)) window.accounts = localSnap.accounts;
           if (Array.isArray(localSnap.slots)) window.slots = localSnap.slots;
           refreshUI();
-          await savePersistentState('push_local_bidirectional');
+          await savePersistentState('push_local_newer', true);
         } else {
           refreshUI();
         }
@@ -2943,7 +2971,7 @@ function addNotice() {
         entry.newDays += days;
         recalcTotalDays(dateKey, true);
         refreshUI();
-        savePersistentState('open_slot');
+        savePersistentState('open_slot', true);
       },
       onStartSlot(slot, extraDays = 0, dateKey = getKstDateKey()) {
         if (slot) {
@@ -2954,7 +2982,7 @@ function addNotice() {
         if (Number(extraDays) > 0) entry.newDays += Number(extraDays);
         recalcTotalDays(dateKey, true);
         refreshUI();
-        savePersistentState('start_slot');
+        savePersistentState('start_slot', true);
       },
       onExtendSlot(slot, extendDays, dateKey = getKstDateKey()) {
         const days = Math.max(0, Number(extendDays || 0));
@@ -2966,7 +2994,7 @@ function addNotice() {
         entry.extendDays += days;
         recalcTotalDays(dateKey, true);
         refreshUI();
-        savePersistentState('extend_slot');
+        savePersistentState('extend_slot', true);
       },
       onRefundSlot(slot, refundDays, dateKey = getKstDateKey()) {
         const days = Math.max(0, Number(refundDays || 0));
@@ -2979,21 +3007,19 @@ function addNotice() {
         entry.refundDays += days;
         recalcTotalDays(dateKey, true);
         refreshUI();
-        savePersistentState('refund_slot');
+        savePersistentState('refund_slot', true);
       },
       recalcAllNow() {
         const logs = getLogsStore();
         Object.keys(logs).forEach((k) => recalcTotalDays(k, true));
         refreshUI();
-        savePersistentState('recalc_all');
+        savePersistentState('recalc_all', true);
       },
       syncNow,
-      saveNow: savePersistentState
+      saveNow: (reason = 'manual') => savePersistentState(reason, true)
     };
 
-    // ===== 3. 창을 닫을 때마다 무조건 다시 로그인 (백업 데이터는 유지) =====
     function clearPersistedAuth() {
-      try { sessionStorage.removeItem(TAB_SESSION_KEY); } catch () {}
       try { sessionStorage.clear(); } catch () {}
       try {
         for (let i = localStorage.length - 1; i >= 0; i--) {
@@ -3011,7 +3037,7 @@ function addNotice() {
             localStorage.removeItem(key);
           }
         }
-      } catch (_) {}
+      } catch () {}
     }
 
     function showLoginScreen() {
@@ -3026,39 +3052,30 @@ function addNotice() {
     }
 
     function enforceLoginIfNoTabSession() {
-      const isActive = sessionStorage.getItem(TAB_SESSION_KEY) === '1';
-      if (!isActive) {
+      if (sessionStorage.getItem(TAB_SESSION_KEY) !== '1') {
         clearPersistedAuth();
         showLoginScreen();
       }
     }
 
-    // 창이나 탭을 닫을 때마다 세션 삭제
     window.addEventListener('pagehide', clearPersistedAuth);
     window.addEventListener('beforeunload', clearPersistedAuth);
 
-    // 페이지 진입·복원(bfcache) 시 세션 없으면 무조건 로그인 화면 표시
     window.addEventListener('pageshow', () => {
       enforceLoginIfNoTabSession();
-      syncTotalDaysCardFromDOM();
-      syncNow(true);
+      syncNow(false);
     });
 
     document.addEventListener('DOMContentLoaded', () => {
       enforceLoginIfNoTabSession();
-      syncTotalDaysCardFromDOM();
-      syncNow(true);
+      syncNow(false);
     });
 
-    // 로그인 폼 제출 / 로그인 버튼 클릭 시 현재 탭에서만 인증 표시
     document.addEventListener('submit', (e) => {
       const form = e.target;
       if (form && (form.closest('#login-screen') || form.id === 'login-form')) {
         try { sessionStorage.setItem(TAB_SESSION_KEY, '1'); } catch (_) {}
-        setTimeout(() => {
-          syncTotalDaysCardFromDOM();
-          syncNow(true);
-        }, 300);
+        setTimeout(() => syncNow(false), 300);
       }
     });
 
@@ -3068,33 +3085,29 @@ function addNotice() {
       if (btn.closest('#login-screen') && (btn.textContent || '').includes('로그인')) {
         try { sessionStorage.setItem(TAB_SESSION_KEY, '1'); } catch (_) {}
       }
-      // 환불 버튼 클릭 직후 카드 합계 강제 갱신
       const txt = (btn.textContent || '').trim();
       const cls = (btn.className || '').toString();
       if (txt.includes('환불') || cls.includes('refund')) {
         setTimeout(() => {
           syncTotalDaysCardFromDOM();
-          savePersistentState('refund_click_sync');
+          savePersistentState('refund_click_sync', true);
         }, 250);
       }
     });
 
-    // 화면의 숫자가 바뀔 때마다 즉시 '전체 합계 일수'를 재계산해 덮어씀
-    setInterval(syncTotalDaysCardFromDOM, 500);
+    setInterval(syncTotalDaysCardFromDOM, 1000);
     setInterval(() => {
-      if (document.visibilityState === 'visible') syncNow(true);
+      if (document.visibilityState === 'visible') syncNow(false);
     }, POLL_INTERVAL_MS);
 
     window.addEventListener('focus', () => {
       enforceLoginIfNoTabSession();
-      syncTotalDaysCardFromDOM();
-      syncNow(true);
+      syncNow(false);
     });
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') {
         enforceLoginIfNoTabSession();
-        syncTotalDaysCardFromDOM();
-        syncNow(true);
+        syncNow(false);
       }
     });
   })();
