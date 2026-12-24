@@ -1298,8 +1298,8 @@ const AUTO_SYNC = {
   url: 'https://naudhulimgqxphegukau.supabase.co',
   anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5hdWRodWxpbWdxeHBoZWd1a2F1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5MTY5NTksImV4cCI6MjExMzQ5Mjk1OX0.MFWLPEBZFR3mVxuREMQcN5uJHMo1an6_i6LzC78_TBU',
   roomKey: 'adboost_shared_state_v1',
-  intervalMs: 3000,
-  saveDebounceMs: 150,
+  intervalMs: 1500,
+  saveDebounceMs: 80,
   saving: false,
   lastHash: '',
   authBlocked: false,
@@ -1385,6 +1385,55 @@ async function pushToCloud() {
   }
 }
 
+function mergeStatesBidirectional(localState, remoteState) {
+  const a = normalizeState(JSON.parse(JSON.stringify(localState || defaultState)));
+  const b = normalizeState(JSON.parse(JSON.stringify(remoteState || defaultState)));
+  const base = (b.updatedAt || 0) > (a.updatedAt || 0) ? b : a;
+  const other = base === b ? a : b;
+
+  const userMap = new Map();
+  other.users.forEach(u => userMap.set(u.id, u));
+  base.users.forEach(u => userMap.set(u.id, u));
+
+  const slotMap = new Map();
+  other.slots.forEach(s => slotMap.set(s.no, s));
+  base.slots.forEach(s => slotMap.set(s.no, s));
+
+  const noticeMap = new Map();
+  other.notices.forEach(n => noticeMap.set(n.id, n));
+  base.notices.forEach(n => noticeMap.set(n.id, n));
+
+  const countsBySig = {};
+  other.dailyLedger.forEach(e => {
+    const sig = `${e.date}|${e.userId}|${e.type}|${e.days}|${e.count}`;
+    countsBySig[sig] = (countsBySig[sig] || 0) + 1;
+  });
+  const baseCountsBySig = {};
+  base.dailyLedger.forEach(e => {
+    const sig = `${e.date}|${e.userId}|${e.type}|${e.days}|${e.count}`;
+    baseCountsBySig[sig] = (baseCountsBySig[sig] || 0) + 1;
+  });
+  const finalLedger = [];
+  const allSigs = new Set([...Object.keys(countsBySig), ...Object.keys(baseCountsBySig)]);
+  allSigs.forEach(sig => {
+    const maxCnt = Math.max(countsBySig[sig] || 0, baseCountsBySig[sig] || 0);
+    const [date, userId, type, days, count] = sig.split('|');
+    for (let i = 0; i < maxCnt; i++) {
+      finalLedger.push({ date, userId, type, days: Number(days) || 0, count: Number(count) || 1 });
+    }
+  });
+
+  return normalizeState({
+    updatedAt: Math.max(a.updatedAt || 0, b.updatedAt || 0),
+    users: Array.from(userMap.values()),
+    pageSizes: Object.assign({}, other.pageSizes, base.pageSizes),
+    nextNo: Math.max(a.nextNo || 15314, b.nextNo || 15314),
+    slots: Array.from(slotMap.values()),
+    dailyLedger: finalLedger,
+    notices: Array.from(noticeMap.values())
+  });
+}
+
 async function pullFromCloud() {
   if (!AUTO_SYNC.enabled || !AUTO_SYNC.url || !AUTO_SYNC.anonKey) {
     updateSyncBadge('로컬 저장 모드', 'neutral');
@@ -1409,20 +1458,25 @@ async function pullFromCloud() {
     if (!remote) return;
 
     const normalizedRemote = normalizeState(remote);
+    const merged = mergeStatesBidirectional(state, normalizedRemote);
+    const mergedHash = computeStateHash(merged);
+    const currentHash = computeStateHash(state);
     const remoteHash = computeStateHash(normalizedRemote);
-    const localTs = state.updatedAt || 0;
-    const remoteTs = normalizedRemote.updatedAt || 0;
 
-    if (remoteTs > localTs && remoteHash !== AUTO_SYNC.lastHash) {
-      state = normalizedRemote;
-      AUTO_SYNC.lastHash = remoteHash;
+    if (mergedHash !== currentHash) {
+      state = merged;
+      state.updatedAt = Math.max(state.updatedAt || 0, normalizedRemote.updatedAt || 0);
+      AUTO_SYNC.lastHash = mergedHash;
       const serialized = JSON.stringify(state);
       localStorage.setItem(STORAGE_KEY, serialized);
       localStorage.setItem(BACKUP_KEY, serialized);
       idbSaveState(state);
       if (currentUser) switchView(currentView);
+      if (mergedHash !== remoteHash) {
+        scheduleCloudPush();
+      }
     } else {
-      AUTO_SYNC.lastHash = computeStateHash(state);
+      AUTO_SYNC.lastHash = currentHash;
     }
     AUTO_SYNC.authBlocked = false;
     updateSyncBadge('실시간 동기화됨', 'ok');
@@ -1437,6 +1491,7 @@ function saveState() {
     const serialized = JSON.stringify(state);
     localStorage.setItem(STORAGE_KEY, serialized);
     localStorage.setItem(BACKUP_KEY, serialized);
+    window.slots = Array.isArray(state.slots) ? state.slots : [];
     idbSaveState(state);
     scheduleCloudPush();
   } catch (e) {
@@ -1497,7 +1552,8 @@ window.addEventListener('storage', (e) => {
   if (e.key === STORAGE_KEY && e.newValue) {
     try {
       state = normalizeState(JSON.parse(e.newValue));
-      AUTO_SYNC.lastHash = computeStateHash(state);
+      window.slots = Array.isArray(state.slots) ? state.slots : [];
+  AUTO_SYNC.lastHash = computeStateHash(state);
       if (currentUser) switchView(currentView);
     } catch (err) {}
   }
@@ -1583,7 +1639,7 @@ const SESSION_VIEW_KEY = 'adboost_session_view';
 function enterApp(user, initialView) {
   currentUser = user;
   try {
-    sessionStorage.setItem(SESSION_USER_KEY, user.id);
+    localStorage.setItem(SESSION_USER_KEY, user.id);
   } catch (e) {}
   document.getElementById('login-screen').style.display = 'none';
   document.getElementById('app').style.display = 'block';
@@ -1596,27 +1652,16 @@ function enterApp(user, initialView) {
 }
 
 function restoreSession() {
-  // 새 접속/창 닫기 후에는 자동 로그인하지 않고 로그인 화면 유지 (F5/새로고침 시 sessionStorage로 유지)
   try {
-    localStorage.removeItem(SESSION_USER_KEY);
-    localStorage.removeItem(SESSION_VIEW_KEY);
-    const savedId = sessionStorage.getItem(SESSION_USER_KEY);
-    if (!savedId) {
-      currentUser = null;
-      document.getElementById('app').style.display = 'none';
-      document.getElementById('login-screen').style.display = 'flex';
-      return;
-    }
+    const savedId = localStorage.getItem(SESSION_USER_KEY);
+    if (!savedId) return;
     const found = state.users.find(u => u.id === savedId);
     if (!found) {
-      sessionStorage.removeItem(SESSION_USER_KEY);
-      sessionStorage.removeItem(SESSION_VIEW_KEY);
-      currentUser = null;
-      document.getElementById('app').style.display = 'none';
-      document.getElementById('login-screen').style.display = 'flex';
+      localStorage.removeItem(SESSION_USER_KEY);
+      localStorage.removeItem(SESSION_VIEW_KEY);
       return;
     }
-    const savedView = sessionStorage.getItem(SESSION_VIEW_KEY) || 'place';
+    const savedView = localStorage.getItem(SESSION_VIEW_KEY) || 'place';
     enterApp(found, savedView);
   } catch (e) {}
 }
@@ -1624,8 +1669,6 @@ function restoreSession() {
 function logout() {
   currentUser = null;
   try {
-    sessionStorage.removeItem(SESSION_USER_KEY);
-    sessionStorage.removeItem(SESSION_VIEW_KEY);
     localStorage.removeItem(SESSION_USER_KEY);
     localStorage.removeItem(SESSION_VIEW_KEY);
   } catch (e) {}
@@ -1646,7 +1689,7 @@ document.querySelectorAll('.nav-item').forEach(el => {
 function switchView(view) {
   currentView = view;
   try {
-    if (currentUser) sessionStorage.setItem(SESSION_VIEW_KEY, view);
+    if (currentUser) localStorage.setItem(SESSION_VIEW_KEY, view);
   } catch (e) {}
   document.querySelectorAll('.nav-item').forEach(el => el.classList.toggle('active', el.dataset.view === view));
   const titles = {
@@ -1670,9 +1713,9 @@ function switchView(view) {
 
 // ==================== DASHBOARD ====================
 function renderDashboard(el) {
-  const targetDate = selectedDateFilter || getTodayISO();
+  const targetDate = selectedDateFilter || '';
   const ledger = Array.isArray(state.dailyLedger) ? state.dailyLedger : [];
-  const allDateLedger = ledger.filter(e => e.date === targetDate);
+  const allDateLedger = targetDate ? ledger.filter(e => e.date === targetDate) : ledger;
 
   const rawAdminNew = allDateLedger.filter(e => e.type === '신규').reduce((a, b) => a + (b.days || 0), 0);
   const adminExt = allDateLedger.filter(e => e.type === '연장').reduce((a, b) => a + (b.days || 0), 0);
@@ -1848,6 +1891,7 @@ function renderWorkspace(el, ws) {
             <th style="width:36px;"><input type="checkbox" id="chk-all" onchange="toggleAllChecks(this.checked);updateBulkButtonState()" /></th>
             <th>NO</th>
             <th>유저</th>
+            <th>상태값</th>
             <th>구동날짜</th>
             <th>종료일</th>
             <th>작업일수</th>
@@ -1877,7 +1921,7 @@ function renderWorkspace(el, ws) {
           `}
         </thead>
         <tbody>
-          ${slice.length === 0 ? `<tr><td colspan="${ws === 'shopping' ? 12 : 13}" style="text-align:center;padding:38px;color:var(--text-muted);">조회된 슬롯이 없습니다.</td></tr>` : slice.map(s => {
+          ${slice.length === 0 ? `<tr><td colspan="${ws === 'shopping' ? 13 : 13}" style="text-align:center;padding:38px;color:var(--text-muted);">조회된 슬롯이 없습니다.</td></tr>` : slice.map(s => {
             const prog = calcSlotProgress(s);
             const remColor = prog.remainingDays > 0 ? 'var(--status-run)' : 'var(--status-refund)';
             const dis = canEditSlot(s) ? '' : 'disabled title="하위 대행사 세팅 수정 불가" style="opacity:0.65;cursor:not-allowed;"';
@@ -1887,6 +1931,10 @@ function renderWorkspace(el, ws) {
                 <td><input type="checkbox" class="slot-chk" value="${s.no}" onchange="updateBulkButtonState()" /></td>
                 <td>${s.no}</td>
                 <td>${s.userId}</td>
+                <td>
+                  <span class="status-badge ${statusClassMap[s.status] || ''}">${statusIconMap[s.status] || ''} ${s.status}</span>
+                  <span class="type-tag">${s.type || '신규'}</span>
+                </td>
                 <td>${s.startDate}</td>
                 <td>${s.endDate}</td>
                 <td style="white-space:nowrap;font-weight:600;color:var(--text-primary);" title="익일구동 1일부터 시작 (${prog.label})">${prog.workDay}일째</td>
@@ -2085,8 +2133,10 @@ function bulkAction(action, extendDays = 10) {
       processed++;
     }
     if (action === 'refund') {
-      const days = diffDaysInclusive(s.startDate, s.endDate);
+      const rawDays = (s.startDate && s.endDate) ? diffDaysInclusive(s.startDate, s.endDate) : (s.newDays || 10);
+      const days = Math.max(1, Number(rawDays) || 10);
       s.status = '환불';
+      s.locked = true;
       s.refundDays = (s.refundDays || 0) + days;
       s.newDays = Math.max(0, (s.newDays || 0) - days);
       logSettlementEvent(s.userId, '환불', days, 1);
@@ -2277,7 +2327,7 @@ function downloadSelectedExcel(ws) {
 
 // ==================== SETTLEMENT ====================
 let settlementViewMode = 'daily';
-let settlementFilterDate = getTodayISO();
+let settlementFilterDate = '';
 let settlementFilterWeekday = '';
 
 function setSettlementMode(mode) {
@@ -2632,6 +2682,7 @@ function addNotice() {
     idbSaveState(state);
     restoreSession();
   }
+  window.slots = Array.isArray(state.slots) ? state.slots : [];
   AUTO_SYNC.lastHash = computeStateHash(state);
   pullFromCloud();
   clearInterval(AUTO_SYNC.timer);
@@ -2726,10 +2777,10 @@ function addNotice() {
       const totEl = findCardValueEl('전체 합계 일수');
       if (!totEl) return;
 
-      const sumDays =
-        Math.max(0, parseDays(newEl)) +
-        Math.max(0, parseDays(extEl)) +
-        Math.max(0, parseDays(refEl));
+      const nVal = Math.max(0, parseDays(newEl));
+      const eVal = Math.max(0, parseDays(extEl));
+      const rVal = Math.max(0, parseDays(refEl));
+      const sumDays = nVal + eVal + rVal;
 
       const numberSpan = totEl.querySelector('span, strong, b');
       if (numberSpan && /^-?\d+$/.test((numberSpan.textContent || '').trim())) {
@@ -3033,7 +3084,7 @@ function addNotice() {
     };
 
     function clearPersistedAuth() {
-      try { sessionStorage.removeItem(TAB_SESSION_KEY); } catch () {}
+      try { sessionStorage.clear(); } catch () {}
       try {
         for (let i = localStorage.length - 1; i >= 0; i--) {
           const key = localStorage.key(i);
@@ -3124,8 +3175,14 @@ function addNotice() {
       }
     });
        // slots 배열에 담긴 status === '환불' / refundDays / newDays / extDays 기준으로 합계 카드 보정
+
+    function getSlotsArray() {
+      if (Array.isArray(window.slots) && window.slots.length) return window.slots;
+      if (window.state && Array.isArray(window.state.slots)) return window.state.slots;
+      return [];
+    }
     function syncTotalFromSlotsData() {
-      const slotList = Array.isArray(window.slots) ? window.slots : [];
+      const slotList = getSlotsArray();
       if (!slotList.length) return;
 
       let newSum = 0;
