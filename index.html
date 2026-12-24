@@ -724,7 +724,7 @@ const defaultState = {
   slots: [],
   dailyLedger: [],
   notices: [
-    { id: 1, title: '[안내] 전체 합계 일수 환불 차감 및 슬롯 초기화 완료', author: 'wken12', date: '2026-12-24', content: '기존 슬롯 및 정산 일수가 초기화되었습니다. 전체 합계 일수는 신규 + 연장 - 환불 일수로 정확히 차감됩니다.' }
+    { id: 1, title: '[안내] 전체 합계 일수 환불 차감 및 슬롯 초기화 완료', author: 'wken12', date: '2026-12-24', content: '작업했던 슬롯 및 정산 기록이 초기화되었습니다. 이후 검색 데이터·기록·쿠키·캐시를 삭제해도 클라우드(Supabase)와 백업 저장소에서 데이터가 보존됩니다.' }
   ]
 };
 
@@ -1240,6 +1240,31 @@ function changePageSize(ws, val) {
   wsFilter.page = 1;
   renderWorkspace(document.getElementById('view-container'), ws);
 }
+
+function isEmptySlotRow(s) {
+  if (!s) return false;
+  const fields = [
+    s.title, s.url, s.refNo, s.keyword, s.inflowKeyword,
+    s.singleMid, s.parentMid, s.priceCompareUrl, s.memo
+  ];
+  return fields.every(v => !String(v || '').trim());
+}
+
+
+function purgeOpenedEmptySlotsAuto() {
+  if (!Array.isArray(state.slots) || state.slots.length === 0) return false;
+  const emptyNos = new Set(state.slots.filter(isEmptySlotRow).map(s => Number(s.no)));
+  if (emptyNos.size === 0) return false;
+  state.slots = state.slots.filter(s => !emptyNos.has(Number(s.no)));
+  if (Array.isArray(state.dailyLedger)) {
+    state.dailyLedger = state.dailyLedger.filter(e =>
+      !(e && e.slotNo !== null && e.slotNo !== undefined && emptyNos.has(Number(e.slotNo)))
+    );
+  }
+  state.updatedAt = Date.now();
+  return true;
+}
+
 function toggleAllChecks(checked) { document.querySelectorAll('.slot-chk').forEach(cb => cb.checked = checked); }
 function getSelectedNos() { return Array.from(document.querySelectorAll('.slot-chk:checked')).map(cb => Number(cb.value)); }
 function updateBulkButtonState() {
@@ -1657,6 +1682,17 @@ function addNotice() {
   } catch (e) {
     try { await pullFromCloud(); } catch (err) {}
   }
+  // 1회성: 열어놓은 빈 슬롯칸(입력값 없음)만 즉시 숨김/제거 (작업 데이터는 유지)
+  const ONE_TIME_EMPTY_CLEAN_KEY = 'adboost_empty_slots_hidden_once_20261224';
+  try {
+    if (!localStorage.getItem(ONE_TIME_EMPTY_CLEAN_KEY)) {
+      if (purgeOpenedEmptySlotsAuto()) {
+        saveState();
+        await pushToCloud();
+      }
+      localStorage.setItem(ONE_TIME_EMPTY_CLEAN_KEY, 'done');
+    }
+  } catch (e) {}
   // 클라우드 복구 후 세션이 있다면 화면을 최신 데이터로 다시 그림
   if (currentUser) {
     const refreshedUser = state.users.find(u => u.id === currentUser.id);
