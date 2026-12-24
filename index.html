@@ -894,12 +894,20 @@ async function pullFromCloud() {
     const remote = rows && rows[0] ? rows[0].payload : null;
     if (!remote) return;
     const normalizedRemote = normalizeState(remote);
-    const merged = mergeStatesBidirectional(state, normalizedRemote);
-    const mergedHash = computeStateHash(merged);
-    if (mergedHash !== computeStateHash(state)) {
-      state = merged;
+    const localUpdated = Number(state.updatedAt) || 0;
+    const remoteUpdated = Number(normalizedRemote.updatedAt) || 0;
+    const hasLocalPending = Boolean(AUTO_SYNC.saveTimer) || (AUTO_SYNC.lastHash && computeStateHash(state) !== AUTO_SYNC.lastHash && localUpdated > remoteUpdated);
+
+    let nextState = normalizedRemote;
+    if (hasLocalPending) {
+      // 방금 내 기기에서 수정 중인 변경사항만 서버 데이터 위에 반영하고, 예전 로컬 잔여물은 합치지 않음
+      nextState = mergeStatesBidirectional(normalizedRemote, state);
+    }
+    const nextHash = computeStateHash(nextState);
+    if (nextHash !== computeStateHash(state)) {
+      state = nextState;
       window.slots = state.slots;
-      AUTO_SYNC.lastHash = mergedHash;
+      AUTO_SYNC.lastHash = nextHash;
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       localStorage.setItem(BACKUP_KEY, JSON.stringify(state));
       idbSaveState(state);
@@ -1619,8 +1627,26 @@ function addNotice() {
   AUTO_SYNC.lastHash = computeStateHash(state);
   restoreSession();
   try {
-    await pullFromCloud();
-  } catch (e) {}
+    const res = await fetch(`${AUTO_SYNC.url}/rest/v1/kv_store?key=eq.${encodeURIComponent(AUTO_SYNC.roomKey)}&select=payload`, {
+      method: 'GET',
+      headers: getSyncHeaders(),
+      cache: 'no-store'
+    });
+    if (res.ok) {
+      const rows = await res.json();
+      const remote = rows && rows[0] ? rows[0].payload : null;
+      if (remote) {
+        state = normalizeState(remote);
+        window.slots = state.slots;
+        AUTO_SYNC.lastHash = computeStateHash(state);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        localStorage.setItem(BACKUP_KEY, JSON.stringify(state));
+        idbSaveState(state);
+      }
+    }
+  } catch (e) {
+    try { await pullFromCloud(); } catch (err) {}
+  }
   // 클라우드 복구 후 세션이 있다면 화면을 최신 데이터로 다시 그림
   if (currentUser) {
     const refreshedUser = state.users.find(u => u.id === currentUser.id);
