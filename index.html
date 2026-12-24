@@ -964,9 +964,23 @@ function idbLoadState() {
   })).catch(() => null);
 }
 
-function logSettlementEvent(userId, type, days, count = 1, date = getTodayISO(), slotNo = null) {
+function logSettlementEvent(userId, type, days, count = 1, date = getTodayISO(), slotNo = null, workspace = null) {
   if (!Array.isArray(state.dailyLedger)) state.dailyLedger = [];
-  state.dailyLedger.push({ date, userId, type, days: Number(days) || 0, count: Number(count) || 1, slotNo, ts: Date.now() + Math.random() });
+  let resolvedWorkspace = workspace;
+  if (!resolvedWorkspace && slotNo !== null && slotNo !== undefined) {
+    const foundSlot = (state.slots || []).find(s => Number(s.no) === Number(slotNo));
+    if (foundSlot && foundSlot.workspace) resolvedWorkspace = foundSlot.workspace;
+  }
+  state.dailyLedger.push({
+    date,
+    userId,
+    workspace: resolvedWorkspace || 'place',
+    type,
+    days: Number(days) || 0,
+    count: Number(count) || 1,
+    slotNo,
+    ts: Date.now() + Math.random()
+  });
 }
 
 // ==================== PERMISSIONS ====================
@@ -983,14 +997,24 @@ function getDescendantUserIds(rootId) {
 function getVisibleUserIds() {
   if (!currentUser) return [];
   if (currentUser.role === 'admin') return state.users.map(u => u.id);
-  if (currentUser.role === 'distributor' || currentUser.role === 'agency') {
+  if (currentUser.role === 'distributor') {
     const allowed = new Set(getDescendantUserIds(currentUser.id));
-    return state.users.filter(u => allowed.has(u.id) && !(currentUser.role === 'agency' && u.role === 'distributor') && u.role !== 'admin').map(u => u.id);
+    return state.users.filter(u => allowed.has(u.id) && u.role !== 'admin').map(u => u.id);
+  }
+  if (currentUser.role === 'agency') {
+    // 대행사 권한 계정은 본인 및 하위 직광고주(user)만 관리/조회 가능
+    const allowed = new Set(getDescendantUserIds(currentUser.id));
+    return state.users.filter(u => u.id === currentUser.id || (allowed.has(u.id) && u.role === 'user')).map(u => u.id);
   }
   return [currentUser.id];
 }
+function canAddSlots() {
+  if (!currentUser) return false;
+  return currentUser.role !== 'user';
+}
 function canEditSlot(slot) {
   if (!currentUser || !slot) return false;
+  if (currentUser.role === 'user') return false; // 직광고주는 스스로 슬롯 수정 불가
   if (currentUser.role === 'admin') return true;
   if (currentUser.role === 'distributor') return getDescendantUserIds(currentUser.id).includes(slot.userId);
   if (currentUser.role === 'agency') {
@@ -998,7 +1022,7 @@ function canEditSlot(slot) {
     const owner = state.users.find(u => u.id === slot.userId);
     return getDescendantUserIds(currentUser.id).includes(slot.userId) && owner && owner.role === 'user';
   }
-  return slot.userId === currentUser.id;
+  return false;
 }
 function getVisibleSlots(workspace = null) {
   const allowed = getVisibleUserIds();
@@ -1147,12 +1171,14 @@ function renderWorkspace(el, ws) {
 
     <div class="toolbar">
       <div class="toolbar-left">
-        <button class="btn btn-primary" onclick="openSlotModal('${ws}')">+ 슬롯추가</button>
-        <button class="btn btn-dark" id="btn-bulk-start" onclick="bulkAction('start')">시작</button>
-        <button class="btn btn-dark" id="btn-bulk-stop" onclick="bulkAction('stop')">중지</button>
-        <button class="btn btn-dark" id="btn-bulk-extend" onclick="openExtendModal()">연장</button>
-        <button class="btn btn-dark" id="btn-bulk-refund" onclick="bulkAction('refund')">환불</button>
-        <button class="btn btn-dark" onclick="triggerExcelUpload()">↑ 엑셀업로드</button>
+        ${canAddSlots() ? `
+          <button class="btn btn-primary" onclick="openSlotModal('${ws}')">+ 슬롯추가</button>
+          <button class="btn btn-dark" id="btn-bulk-start" onclick="bulkAction('start')">시작</button>
+          <button class="btn btn-dark" id="btn-bulk-stop" onclick="bulkAction('stop')">중지</button>
+          <button class="btn btn-dark" id="btn-bulk-extend" onclick="openExtendModal()">연장</button>
+          <button class="btn btn-dark" id="btn-bulk-refund" onclick="bulkAction('refund')">환불</button>
+          <button class="btn btn-dark" onclick="triggerExcelUpload()">↑ 엑셀업로드</button>
+        ` : `<span style="font-size:12px;color:var(--text-muted);padding:6px 10px;background:#f1f5f9;border-radius:6px;border:1px solid var(--border);">🔒 직광고주 계정은 조회 전용입니다. (슬롯 추가·수정·일괄작업은 상위 계정 전용)</span>`}
         <button class="btn btn-dark" onclick="downloadSelectedExcel('${ws}')">↓ 엑셀다운로드</button>
       </div>
       <div class="toolbar-right">
@@ -1231,7 +1257,7 @@ function renderWorkspace(el, ws) {
 
 function updateSlotField(no, field, value) {
   const slot = state.slots.find(s => s.no === no);
-  if (!slot || !canEditSlot(slot)) return;
+  if (!slot || !canEditSlot(slot)) { showToast('직광고주 계정은 슬롯을 수정할 수 없습니다.'); return; }
   slot[field] = value;
   saveState();
   showToast(`슬롯 #${no} 저장 완료`);
@@ -1324,6 +1350,7 @@ function confirmExtendAction() {
 }
 
 function bulkAction(action, extendDays = 10) {
+  if (!canAddSlots()) { showToast('직광고주 계정은 슬롯 작업을 할 수 없습니다.'); return; }
   const nos = getSelectedNos();
   if (!nos.length) { showToast('작업할 슬롯을 선택해주세요.'); return; }
   let processed = 0, refundBlocked = 0;
@@ -1342,7 +1369,7 @@ function bulkAction(action, extendDays = 10) {
       s.endDate = addDaysISO(s.endDate, extendDays);
       s.extDays = (s.extDays || 0) + extendDays;
       s.type = '연장';
-      logSettlementEvent(s.userId, '연장', extendDays, 1, getTodayISO(), s.no);
+      logSettlementEvent(s.userId, '연장', extendDays, 1, getTodayISO(), s.no, s.workspace || currentView);
       processed++;
     } else if (action === 'refund') {
       // 전체 합계 일수는 환불 일수에서만 차감되도록 고정
@@ -1352,7 +1379,7 @@ function bulkAction(action, extendDays = 10) {
       s.status = '환불';
       s.locked = true;
       s.refundDays = (s.refundDays || 0) + days;
-      logSettlementEvent(s.userId, '환불', days, 1, getTodayISO(), s.no);
+      logSettlementEvent(s.userId, '환불', days, 1, getTodayISO(), s.no, s.workspace || currentView);
       processed++;
     }
   });
@@ -1365,6 +1392,7 @@ function bulkAction(action, extendDays = 10) {
 
 // ==================== SLOT ADD MODAL ====================
 function openSlotModal(ws) {
+  if (!canAddSlots()) { showToast('직광고주 계정은 슬롯을 추가할 수 없습니다. 상위 계정에 문의하세요.'); return; }
   const isPlace = ws === 'place';
   document.getElementById('sm-eyebrow').textContent = isPlace ? '플레이스 · 일반키워드' : '쇼핑 · 상품키워드';
   document.getElementById('sm-title').textContent = isPlace ? '일반키워드 빈 슬롯 추가' : '상품키워드 빈 슬롯 추가';
@@ -1405,6 +1433,7 @@ function updateSlotBtnLabel() {
   document.getElementById('sm-submit-btn').textContent = `+ 슬롯등록 ${cnt}개`;
 }
 function submitNewSlots() {
+  if (!canAddSlots()) { showToast('직광고주 계정은 슬롯을 추가할 수 없습니다.'); return; }
   const userId = document.getElementById('sm-user').value;
   const count = Math.max(1, Number(document.getElementById('sm-count').value) || 1);
   const startDate = document.getElementById('sm-start').value || getTomorrowISO();
@@ -1422,7 +1451,7 @@ function submitNewSlots() {
       keyword: '', inflowKeyword: '', singleMid: '', parentMid: '', priceCompareUrl: '',
       method, newDays: days, extDays: 0, refundDays: 0, memo
     });
-    logSettlementEvent(userId, '신규', days, 1, createdToday, newNo);
+    logSettlementEvent(userId, '신규', days, 1, createdToday, newNo, currentView);
   }
   saveState();
   closeSlotModal();
@@ -1431,7 +1460,7 @@ function submitNewSlots() {
 }
 
 // ==================== EXCEL ====================
-function triggerExcelUpload() { const i = document.getElementById('csv-upload-input'); i.value = ''; i.click(); }
+function triggerExcelUpload() { if (!canAddSlots()) { showToast('직광고주 계정은 엑셀 업로드를 할 수 없습니다.'); return; } const i = document.getElementById('csv-upload-input'); i.value = ''; i.click(); }
 function handleExcelUpload(e) {
   const file = e.target.files[0];
   if (!file) return;
@@ -1454,7 +1483,7 @@ function handleExcelUpload(e) {
         title: cols[6] || '', url: cols[7] || '', refNo: cols[8] || '', keyword: cols[9] || '',
         inflowKeyword: cols[10] || '', method: cols[11] || '트래픽', newDays: days, extDays: 0, refundDays: 0, memo: '엑셀 업로드'
       });
-      logSettlementEvent(currentUser.id, '신규', days, 1, createdToday, newNo);
+      logSettlementEvent(currentUser.id, '신규', days, 1, createdToday, newNo, currentView);
       added++;
     }
     saveState();
@@ -1480,6 +1509,12 @@ function downloadSelectedExcel(ws) {
 let settlementViewMode = 'daily';
 let settlementFilterDate = '';
 let settlementFilterWeekday = '';
+let settlementAccountChannel = 'all'; // 'all' | 'place' | 'shopping'
+
+function setSettlementAccountChannel(ch) {
+  settlementAccountChannel = ch;
+  renderSettlement(document.getElementById('view-container'));
+}
 
 function setSettlementMode(m) { settlementViewMode = m; renderSettlement(document.getElementById('view-container')); }
 function setSettlementDate(v) { settlementFilterDate = v; selectedDateFilter = v; renderSettlement(document.getElementById('view-container')); }
@@ -1540,13 +1575,29 @@ function renderSettlement(el) {
   let wdRows = weekdaysOrder.map(w => wdMap[w]);
   if (settlementFilterWeekday) wdRows = wdRows.filter(r => r.weekday === settlementFilterWeekday);
 
-  const userRows = state.users.filter(u => allowedIds.includes(u.id)).map(u => {
-    const uLedger = targetLedger.filter(entry => entry.userId === u.id);
+  const inferEntryWs = (entry) => {
+    if (entry && (entry.workspace === 'place' || entry.workspace === 'shopping')) return entry.workspace;
+    if (entry && entry.slotNo !== null && entry.slotNo !== undefined) {
+      const found = (state.slots || []).find(s => Number(s.no) === Number(entry.slotNo));
+      if (found && (found.workspace === 'place' || found.workspace === 'shopping')) return found.workspace;
+    }
+    return 'place';
+  };
+
+  const calcChannelMetrics = (userId, channel) => {
+    const uLedger = targetLedger.filter(entry => entry.userId === userId && (channel === 'all' || inferEntryWs(entry) === channel));
     const n = uLedger.filter(x => x.type === '신규').reduce((a, b) => a + (Number(b.days) || 0), 0);
     const nCnt = uLedger.filter(x => x.type === '신규').reduce((a, b) => a + (Number(b.count) || 0), 0);
     const e = uLedger.filter(x => x.type === '연장').reduce((a, b) => a + (Number(b.days) || 0), 0);
     const r = uLedger.filter(x => x.type === '환불').reduce((a, b) => a + (Number(b.days) || 0), 0);
-    return { u, cnt: nCnt, n, e, r, t: Math.max(0, n + e - r) };
+    return { cnt: nCnt, n, e, r, t: Math.max(0, n + e - r) };
+  };
+
+  const userRows = state.users.filter(u => allowedIds.includes(u.id)).map(u => {
+    const placeM = calcChannelMetrics(u.id, 'place');
+    const shoppingM = calcChannelMetrics(u.id, 'shopping');
+    const activeM = settlementAccountChannel === 'place' ? placeM : settlementAccountChannel === 'shopping' ? shoppingM : calcChannelMetrics(u.id, 'all');
+    return { u, placeM, shoppingM, ...activeM };
   });
 
   el.innerHTML = `
@@ -1588,10 +1639,24 @@ function renderSettlement(el) {
     </div>
 
     <div class="panel">
-      <div class="panel-title">계정별 정산 집계</div>
+      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;">
+        <div class="panel-title" style="margin:0;">계정별 정산 집계</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn ${settlementAccountChannel==='all'?'btn-primary':'btn-dark'}" onclick="setSettlementAccountChannel('all')">전체</button>
+          <button class="btn ${settlementAccountChannel==='place'?'btn-primary':'btn-dark'}" onclick="setSettlementAccountChannel('place')">📍 플레이스</button>
+          <button class="btn ${settlementAccountChannel==='shopping'?'btn-primary':'btn-dark'}" onclick="setSettlementAccountChannel('shopping')">🛍️ 쇼핑</button>
+        </div>
+      </div>
       <div class="table-wrap">
-        <table style="min-width:720px;">
-          <thead><tr><th>아이디</th><th>이름 / 업체명</th><th>권한</th><th>슬롯 수량</th><th>신규 일수</th><th>연장 일수</th><th>환불 일수</th><th>합계 총 일수</th></tr></thead>
+        <table style="min-width:860px;">
+          <thead>
+            <tr>
+              <th>아이디</th><th>이름 / 업체명</th><th>권한</th>
+              ${settlementAccountChannel === 'all'
+                ? `<th>슬롯 수량</th><th>신규 일수</th><th>연장 일수</th><th>환불 일수</th><th>합계 총 일수</th><th>플레이스 합계</th><th>쇼핑 합계</th>`
+                : `<th>${settlementAccountChannel === 'place' ? '플레이스' : '쇼핑'} 슬롯 수량</th><th>신규 일수</th><th>연장 일수</th><th>환불 일수</th><th>합계 총 일수</th>`}
+            </tr>
+          </thead>
           <tbody>
             ${userRows.map(row => `<tr>
               <td><strong>${row.u.id}</strong></td><td>${row.u.name} / ${row.u.company}</td>
@@ -1601,6 +1666,9 @@ function renderSettlement(el) {
               <td style="color:var(--status-done);"><strong>${row.e}일</strong></td>
               <td style="color:var(--status-refund);"><strong>${row.r}일</strong></td>
               <td><strong style="color:var(--accent);">${row.t}일</strong></td>
+              ${settlementAccountChannel === 'all'
+                ? `<td><strong style="color:var(--status-run);">${row.placeM.t}일</strong></td><td><strong style="color:var(--status-done);">${row.shoppingM.t}일</strong></td>`
+                : ''}
             </tr>`).join('')}
           </tbody>
         </table>
@@ -1630,11 +1698,16 @@ function renderAccounts(el) {
   `;
 }
 function openAccountModal(mode = 'sub') {
+  if (currentUser.role === 'user') { showToast('직광고주 계정은 계정을 생성할 수 없습니다.'); return; }
   const isAdmin = currentUser.role === 'admin';
-  document.getElementById('ac-role').innerHTML = mode === 'distributor' && isAdmin
-    ? `<option value="distributor">총판</option>`
-    : isAdmin ? `<option value="distributor">총판</option><option value="agency">대행사</option><option value="user">직광고주</option>`
-    : `<option value="agency">대행사</option><option value="user">직광고주</option>`;
+  const isAgency = currentUser.role === 'agency';
+  document.getElementById('ac-role').innerHTML = isAgency
+    ? `<option value="user">직광고주</option>`
+    : mode === 'distributor' && isAdmin
+      ? `<option value="distributor">총판</option>`
+      : isAdmin
+        ? `<option value="distributor">총판</option><option value="agency">대행사</option><option value="user">직광고주</option>`
+        : `<option value="distributor">총판</option><option value="agency">대행사</option><option value="user">직광고주</option>`;
   document.getElementById('ac-parent').innerHTML = `<option value="${currentUser.id}">${currentUser.id}</option>`;
   document.getElementById('account-modal').classList.add('open');
 }
@@ -1646,6 +1719,8 @@ function submitNewAccount() {
   const company = document.getElementById('ac-company').value.trim();
   const role = document.getElementById('ac-role').value;
   if (!id || !pw || !name) { showToast('필수 값을 입력하세요.'); return; }
+  if (currentUser.role === 'user') { showToast('직광고주 계정은 계정을 생성할 수 없습니다.'); return; }
+  if (currentUser.role === 'agency' && role !== 'user') { showToast('대행사 권한은 직광고주 계정만 생성할 수 있습니다.'); return; }
   if (state.users.some(u => u.id === id)) { showToast('이미 존재하는 아이디입니다.'); return; }
   state.users.push({ id, pw, name, company: company || name, role, parentId: currentUser.id });
   saveState();
