@@ -1036,17 +1036,27 @@ function getDescendantUserIds(rootId) {
   }
   return result;
 }
+function getAncestorUserIds(userId) {
+  const result = [];
+  const visited = new Set([userId]);
+  let curr = state.users.find(u => u.id === userId);
+  while (curr && curr.parentId && !visited.has(curr.parentId)) {
+    visited.add(curr.parentId);
+    result.push(curr.parentId);
+    curr = state.users.find(u => u.id === curr.parentId);
+  }
+  return result;
+}
 function getVisibleUserIds() {
   if (!currentUser) return [];
-  if (currentUser.role === 'admin') return state.users.map(u => u.id);
+  if (currentUser.role === 'admin' || currentUser.role === 'manager') return state.users.map(u => u.id);
   if (currentUser.role === 'distributor') {
     const allowed = new Set(getDescendantUserIds(currentUser.id));
-    return state.users.filter(u => allowed.has(u.id) && u.role !== 'admin').map(u => u.id);
+    return state.users.filter(u => allowed.has(u.id) && u.role !== 'admin' && u.role !== 'manager').map(u => u.id);
   }
   if (currentUser.role === 'agency') {
-    // 대행사 권한 계정은 본인 및 하위 직광고주(user)만 관리/조회 가능
     const allowed = new Set(getDescendantUserIds(currentUser.id));
-    return state.users.filter(u => u.id === currentUser.id || (allowed.has(u.id) && u.role === 'user')).map(u => u.id);
+    return state.users.filter(u => u.id === currentUser.id || (allowed.has(u.id) && (u.role === 'agency' || u.role === 'user'))).map(u => u.id);
   }
   return [currentUser.id];
 }
@@ -1056,13 +1066,16 @@ function canAddSlots() {
 }
 function canEditSlot(slot) {
   if (!currentUser || !slot) return false;
-  if (currentUser.role === 'user') return false; // 직광고주는 스스로 슬롯 수정 불가
-  if (currentUser.role === 'admin') return true;
+  if (currentUser.role === 'user') return false;
+  if (currentUser.role === 'admin' || currentUser.role === 'manager') return true;
   if (currentUser.role === 'distributor') return getDescendantUserIds(currentUser.id).includes(slot.userId);
   if (currentUser.role === 'agency') {
+    // 대행사는 본인 슬롯과 본인 직속 직광고주(user) 슬롯만 수정 가능
+    // 하부 대행사(agency) 슬롯 및 하부 대행사 밑 직광고주 슬롯은 수정 불가
     if (slot.userId === currentUser.id) return true;
     const owner = state.users.find(u => u.id === slot.userId);
-    return getDescendantUserIds(currentUser.id).includes(slot.userId) && owner && owner.role === 'user';
+    if (!owner) return false;
+    return owner.parentId === currentUser.id && owner.role === 'user';
   }
   return false;
 }
@@ -1071,7 +1084,7 @@ function getVisibleSlots(workspace = null) {
   return state.slots.filter(s => allowed.includes(s.userId) && (!workspace || s.workspace === workspace));
 }
 function roleLabel(role) {
-  return role === 'admin' ? '최고 관리자' : role === 'distributor' ? '총판' : role === 'agency' ? '대행사' : '직광고주';
+  return role === 'admin' ? '최고 관리자' : role === 'manager' ? '관리자' : role === 'distributor' ? '총판' : role === 'agency' ? '대행사' : '직광고주';
 }
 
 // ==================== AUTH ====================
@@ -1098,6 +1111,8 @@ const SESSION_VIEW_KEY = 'adboost_session_view';
 function enterApp(user, initialView) {
   currentUser = user;
   localStorage.setItem(SESSION_USER_KEY, user.id);
+  // 신규 계정 첫 로그인 시 본인이 만든 빈 슬롯이 자동 노출/생성되지 않도록 방어
+  wsFilter = { status: '', query: '', page: 1 };
   document.getElementById('login-screen').style.display = 'none';
   document.getElementById('app').style.display = 'block';
   document.getElementById('sb-user-name').textContent = `${user.id} (${user.name})`;
@@ -1258,8 +1273,8 @@ function renderWorkspace(el, ws) {
             const dis = canEditSlot(s) ? '' : 'disabled style="opacity:0.65;cursor:not-allowed;"';
             if (ws === 'shopping') {
               return `<tr>
-                <td><input type="checkbox" class="slot-chk" value="${s.no}" onchange="updateBulkButtonState()" /></td>
-                <td>${s.no}</td><td>${s.userId}</td>
+                <td><input type="checkbox" class="slot-chk" value="${s.no}" ${canEditSlot(s) ? '' : 'disabled title="하부 대행사 슬롯은 수정 불가"'} onchange="updateBulkButtonState()" /></td>
+                <td>${s.no}</td><td>${s.userId}${canEditSlot(s) ? '' : ' <span title="수정불가" style="font-size:10px;color:#64748b;">🔒</span>'}</td>
                 <td><span class="status-badge ${statusClassMap[s.status]||''}">${statusIconMap[s.status]||''} ${s.status}</span><span class="type-tag">${s.type||'신규'}</span></td>
                 <td>${s.startDate}</td><td>${s.endDate}</td>
                 <td style="font-weight:600;">${prog.workDay}일째</td>
@@ -1272,8 +1287,8 @@ function renderWorkspace(el, ws) {
               </tr>`;
             }
             return `<tr>
-              <td><input type="checkbox" class="slot-chk" value="${s.no}" onchange="updateBulkButtonState()" /></td>
-              <td>${s.no}</td><td>${s.userId}</td>
+              <td><input type="checkbox" class="slot-chk" value="${s.no}" ${canEditSlot(s) ? '' : 'disabled title="하부 대행사 슬롯은 수정 불가"'} onchange="updateBulkButtonState()" /></td>
+              <td>${s.no}</td><td>${s.userId}${canEditSlot(s) ? '' : ' <span title="수정불가" style="font-size:10px;color:#64748b;">🔒</span>'}</td>
               <td><span class="status-badge ${statusClassMap[s.status]||''}">${statusIconMap[s.status]||''} ${s.status}</span><span class="type-tag">${s.type||'신규'}</span></td>
               <td>${s.startDate}</td><td>${s.endDate}</td>
               <td style="font-weight:600;">${prog.workDay}일째</td>
@@ -1299,7 +1314,7 @@ function renderWorkspace(el, ws) {
 
 function updateSlotField(no, field, value) {
   const slot = state.slots.find(s => s.no === no);
-  if (!slot || !canEditSlot(slot)) { showToast('직광고주 계정은 슬롯을 수정할 수 없습니다.'); return; }
+  if (!slot || !canEditSlot(slot)) { showToast('현재 계정은 슬롯을 수정할 수 없습니다.'); return; }
   slot[field] = value;
   saveState();
   showToast(`슬롯 #${no} 저장 완료`);
@@ -1443,7 +1458,13 @@ function openSlotModal(ws) {
     : `<option value="유입플">유입플</option><option value="리워드">리워드</option><option value="복합플">복합플</option>`;
   const allowedIds = getVisibleUserIds();
   document.getElementById('sm-user').innerHTML = state.users
-    .filter(u => allowedIds.includes(u.id))
+    .filter(u => {
+      if (!allowedIds.includes(u.id)) return false;
+      if (currentUser.role === 'agency' && u.id !== currentUser.id) {
+        return u.parentId === currentUser.id && u.role === 'user';
+      }
+      return true;
+    })
     .map(u => `<option value="${u.id}" ${u.id === currentUser.id ? 'selected' : ''}>${u.id} / ${u.name}</option>`).join('');
   document.getElementById('sm-count').value = 1;
   document.getElementById('sm-start').value = getTomorrowISO();
@@ -1627,7 +1648,9 @@ function renderSettlement(el) {
   if (settlementFilterWeekday) wdRows = wdRows.filter(r => r.weekday === settlementFilterWeekday);
 
   const calcChannelMetrics = (userId, channel) => {
-    const uLedger = dateFilteredLedger.filter(entry => entry.userId === userId && (channel === 'all' || inferEntryWs(entry) === channel));
+    // 본인 계정 + 본인 하부 계정(자식/손자 포함)에서 작업된 일수를 상위 계정에도 함께 집계
+    const teamIds = new Set(getDescendantUserIds(userId));
+    const uLedger = dateFilteredLedger.filter(entry => teamIds.has(entry.userId) && (channel === 'all' || inferEntryWs(entry) === channel));
     const n = uLedger.filter(x => x.type === '신규').reduce((a, b) => a + (Number(b.days) || 0), 0);
     const nCnt = uLedger.filter(x => x.type === '신규').reduce((a, b) => a + (Number(b.count) || 0), 0);
     const e = uLedger.filter(x => x.type === '연장').reduce((a, b) => a + (Number(b.days) || 0), 0);
@@ -1722,25 +1745,45 @@ function renderSettlement(el) {
 // ==================== ACCOUNTS & NOTICES ====================
 function canManageAccount(targetUser) {
   if (!currentUser || !targetUser) return false;
-  if (targetUser.id === currentUser.id) return false; // 본인 계정은 하부 계정 수정/삭제 대상에서 제외
-  if (targetUser.role === 'admin') return false; // 최고 관리자 보호
+  if (targetUser.id === currentUser.id) return false;
+  if (targetUser.role === 'admin') return false;
   const descendants = new Set(getDescendantUserIds(currentUser.id));
   if (!descendants.has(targetUser.id)) return false;
-  if (currentUser.role === 'admin') return true;
-  if (currentUser.role === 'distributor') return targetUser.role === 'agency' || targetUser.role === 'user' || targetUser.role === 'distributor';
-  if (currentUser.role === 'agency') return targetUser.role === 'user';
+  if (currentUser.role === 'admin' || currentUser.role === 'manager') return true;
+  if (currentUser.role === 'distributor') {
+    // 총판은 본인 밑 대행사, 직광고주 수정 가능
+    return targetUser.role === 'agency' || targetUser.role === 'user';
+  }
+  if (currentUser.role === 'agency') {
+    // 대행사는 아무리 상위 계정이라도 자기 하부 대행사 계정은 수정 불가 (직광고주만 수정 가능)
+    return targetUser.role === 'user';
+  }
+  return false;
+}
+
+function canDeleteAccount(targetUser) {
+  if (!currentUser || !targetUser) return false;
+  if (targetUser.id === currentUser.id) return false;
+  if (targetUser.role === 'admin') return false;
+  const descendants = new Set(getDescendantUserIds(currentUser.id));
+  if (!descendants.has(targetUser.id)) return false;
+  if (currentUser.role === 'admin' || currentUser.role === 'manager') return true;
+  if (currentUser.role === 'distributor' || currentUser.role === 'agency') {
+    // 총판 및 대행사는 본인 밑 하부 계정(대행사/직광고주) 삭제 가능
+    return targetUser.role === 'agency' || targetUser.role === 'user';
+  }
   return false;
 }
 
 function renderAccounts(el) {
   const allowedIds = getVisibleUserIds();
   const list = state.users.filter(u => allowedIds.includes(u.id));
-  const isAdmin = currentUser.role === 'admin';
+  const canCreateDist = currentUser.role === 'admin' || currentUser.role === 'manager';
   const showManageCol = currentUser.role !== 'user';
   el.innerHTML = `
     <div class="toolbar">
       <div class="toolbar-left">
-        ${isAdmin ? `<button class="btn btn-dist" onclick="openAccountModal('distributor')">+ 총판 아이디 생성</button>` : ''}
+        ${canCreateDist ? `<button class="btn btn-dist" onclick="openAccountModal('distributor')">+ 총판 아이디 생성</button>` : ''}
         ${currentUser.role !== 'user' ? `<button class="btn btn-primary" onclick="openAccountModal('sub')">+ 하위 계정 추가</button>` : ''}
       </div>
     </div>
@@ -1754,7 +1797,8 @@ function renderAccounts(el) {
         </thead>
         <tbody>
           ${list.map(u => {
-            const manageable = canManageAccount(u);
+            const editable = canManageAccount(u);
+            const deletable = canDeleteAccount(u);
             return `<tr>
               <td><strong>${escapeAttr(u.id)}</strong></td>
               <td>${escapeAttr(u.name)}</td>
@@ -1762,12 +1806,12 @@ function renderAccounts(el) {
               <td><span class="role-badge role-${u.role}">${roleLabel(u.role)}</span></td>
               <td>${escapeAttr(u.parentId || '-')}</td>
               ${showManageCol ? `<td>
-                ${manageable ? `
+                ${(editable || deletable) ? `
                   <div style="display:flex;gap:6px;">
-                    <button class="btn btn-dark" style="height:28px;padding:0 10px;font-size:11.5px;" onclick="openAccountEditModal('${escapeAttr(u.id)}')">수정</button>
-                    <button class="btn btn-dark" style="height:28px;padding:0 10px;font-size:11.5px;color:#dc2626;border-color:#fca5a5;background:#fef2f2;" onclick="deleteSubAccount('${escapeAttr(u.id)}')">삭제</button>
+                    ${editable ? `<button class="btn btn-dark" style="height:28px;padding:0 10px;font-size:11.5px;" onclick="openAccountEditModal('${escapeAttr(u.id)}')">수정</button>` : `<span style="color:var(--text-muted);font-size:11.5px;line-height:28px;">수정불가</span>`}
+                    ${deletable ? `<button class="btn btn-dark" style="height:28px;padding:0 10px;font-size:11.5px;color:#dc2626;border-color:#fca5a5;background:#fef2f2;" onclick="deleteSubAccount('${escapeAttr(u.id)}')">삭제</button>` : ''}
                   </div>
-                ` : `<span style="color:var(--text-muted);font-size:11.5px;">-</span>`}
+                ` : `<span style="color:var(--text-muted);font-size:11.5px;">수정불가</span>`}
               </td>` : ''}
             </tr>`;
           }).join('')}
@@ -1789,13 +1833,17 @@ function openAccountEditModal(userId) {
   document.getElementById('ae-name').value = target.name || '';
   document.getElementById('ae-company').value = target.company || '';
 
-  const isAdmin = currentUser.role === 'admin';
+  const isTopAdmin = currentUser.role === 'admin' || currentUser.role === 'manager';
   const isAgency = currentUser.role === 'agency';
-  const roleOptions = isAgency
-    ? `<option value="user" ${target.role==='user'?'selected':''}>직광고주</option>`
-    : isAdmin
-      ? `<option value="distributor" ${target.role==='distributor'?'selected':''}>총판</option><option value="agency" ${target.role==='agency'?'selected':''}>대행사</option><option value="user" ${target.role==='user'?'selected':''}>직광고주</option>`
-      : `<option value="distributor" ${target.role==='distributor'?'selected':''}>총판</option><option value="agency" ${target.role==='agency'?'selected':''}>대행사</option><option value="user" ${target.role==='user'?'selected':''}>직광고주</option>`;
+  let roleOptions = '';
+  if (isAgency) {
+    roleOptions = `<option value="agency" ${target.role==='agency'?'selected':''}>대행사</option><option value="user" ${target.role==='user'?'selected':''}>직광고주</option>`;
+  } else if (isTopAdmin) {
+    roleOptions = `<option value="manager" ${target.role==='manager'?'selected':''}>관리자</option><option value="distributor" ${target.role==='distributor'?'selected':''}>총판</option><option value="agency" ${target.role==='agency'?'selected':''}>대행사</option><option value="user" ${target.role==='user'?'selected':''}>직광고주</option>`;
+  } else {
+    // 총판은 대행사, 직광고주만 지정 가능 (총판 불가)
+    roleOptions = `<option value="agency" ${target.role==='agency'?'selected':''}>대행사</option><option value="user" ${target.role==='user'?'selected':''}>직광고주</option>`;
+  }
   document.getElementById('ae-role').innerHTML = roleOptions;
   document.getElementById('ae-title').textContent = `하위 계정 수정 (${target.id})`;
   document.getElementById('account-edit-modal').classList.add('open');
@@ -1817,8 +1865,12 @@ function submitEditAccount() {
   const newCompany = document.getElementById('ae-company').value.trim();
   const newRole = document.getElementById('ae-role').value;
   if (!newName) { showToast('이름을 입력하세요.'); return; }
-  if (currentUser.role === 'agency' && newRole !== 'user') {
-    showToast('대행사 권한은 직광고주 권한만 지정할 수 있습니다.');
+  if (currentUser.role === 'agency' && newRole !== 'agency' && newRole !== 'user') {
+    showToast('대행사 권한은 대행사 또는 직광고주 권한만 지정할 수 있습니다.');
+    return;
+  }
+  if (currentUser.role === 'distributor' && (newRole === 'distributor' || newRole === 'admin' || newRole === 'manager')) {
+    showToast('총판 권한은 대행사 또는 직광고주 권한만 지정할 수 있습니다.');
     return;
   }
   if (newPw) target.pw = newPw;
@@ -1833,7 +1885,7 @@ function submitEditAccount() {
 
 function deleteSubAccount(userId) {
   const target = state.users.find(u => u.id === userId);
-  if (!target || !canManageAccount(target)) {
+  if (!target || !canDeleteAccount(target)) {
     showToast('해당 하부 계정을 삭제할 권한이 없습니다.');
     return;
   }
@@ -1843,7 +1895,6 @@ function deleteSubAccount(userId) {
     : `계정(${userId})을 정말 삭제하시겠습니까?`;
   if (!confirm(confirmMsg)) return;
 
-  // 하위 계정이 있을 경우 고아 계정이 되지 않도록 현재 계정으로 상위 계정 이관
   state.users.forEach(u => {
     if (u.parentId === userId) u.parentId = currentUser.id;
   });
@@ -1854,16 +1905,25 @@ function deleteSubAccount(userId) {
 }
 
 function openAccountModal(mode = 'sub') {
-  if (currentUser.role === 'user') { showToast('직광고주 계정은 계정을 생성할 수 없습니다.'); return; }
-  const isAdmin = currentUser.role === 'admin';
-  const isAgency = currentUser.role === 'agency';
-  document.getElementById('ac-role').innerHTML = isAgency
-    ? `<option value="user">직광고주</option>`
-    : mode === 'distributor' && isAdmin
-      ? `<option value="distributor">총판</option>`
-      : isAdmin
-        ? `<option value="distributor">총판</option><option value="agency">대행사</option><option value="user">직광고주</option>`
-        : `<option value="distributor">총판</option><option value="agency">대행사</option><option value="user">직광고주</option>`;
+  const roleKey = String((currentUser && currentUser.role) || '').trim().toLowerCase();
+  if (roleKey === 'user') { showToast('직광고주 계정은 계정을 생성할 수 없습니다.'); return; }
+  const isTopAdmin = roleKey === 'admin' || roleKey === 'manager';
+  if (mode === 'distributor' && !isTopAdmin) {
+    showToast('총판 권한 계정은 관리자 또는 최고 관리자만 생성할 수 있습니다.');
+    return;
+  }
+  let roleHtml = '';
+  if (mode === 'distributor' && isTopAdmin) {
+    roleHtml = `<option value="distributor">총판</option>`;
+  } else if (isTopAdmin) {
+    roleHtml = `<option value="manager">관리자</option><option value="distributor">총판</option><option value="agency">대행사</option><option value="user">직광고주</option>`;
+  } else {
+    // 총판 및 대행사 계정은 하위 계정 생성 시 대행사, 직광고주만 생성 가능
+    roleHtml = `<option value="agency">대행사</option><option value="user">직광고주</option>`;
+  }
+  const acRole = document.getElementById('ac-role');
+  acRole.innerHTML = roleHtml;
+  if (acRole.options.length > 0) acRole.value = acRole.options[0].value;
   document.getElementById('ac-parent').innerHTML = `<option value="${currentUser.id}">${currentUser.id}</option>`;
   document.getElementById('account-modal').classList.add('open');
 }
@@ -1876,9 +1936,22 @@ function submitNewAccount() {
   const role = document.getElementById('ac-role').value;
   if (!id || !pw || !name) { showToast('필수 값을 입력하세요.'); return; }
   if (currentUser.role === 'user') { showToast('직광고주 계정은 계정을 생성할 수 없습니다.'); return; }
-  if (currentUser.role === 'agency' && role !== 'user') { showToast('대행사 권한은 직광고주 계정만 생성할 수 있습니다.'); return; }
+  const isTopAdmin = currentUser.role === 'admin' || currentUser.role === 'manager';
+  if (role === 'distributor' && !isTopAdmin) {
+    showToast('총판 권한 계정은 관리자 또는 최고 관리자만 생성할 수 있습니다.');
+    return;
+  }
+  if ((currentUser.role === 'distributor' || currentUser.role === 'agency') && role !== 'agency' && role !== 'user') {
+    showToast('대행사 또는 직광고주 권한 계정만 생성할 수 있습니다.');
+    return;
+  }
   if (state.users.some(u => u.id === id)) { showToast('이미 존재하는 아이디입니다.'); return; }
   state.users.push({ id, pw, name, company: company || name, role, parentId: currentUser.id });
+  // 신규 생성된 계정 아이디에 혹시 남아있는 기존/더미 슬롯이 있다면 모두 제거하여 빈 상태로 시작
+  state.slots = (state.slots || []).filter(s => s.userId !== id);
+  if (Array.isArray(state.dailyLedger)) {
+    state.dailyLedger = state.dailyLedger.filter(e => e.userId !== id);
+  }
   saveState();
   closeAccountModal();
   renderAccounts(document.getElementById('view-container'));
