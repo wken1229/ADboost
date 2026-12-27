@@ -704,6 +704,24 @@
 </div>
 
 <input type="file" id="csv-upload-input" accept=".csv,.xlsx,.xls,.txt" style="display:none" onchange="handleExcelUpload(event)" />
+<!-- ==================== NOTICE POPUP MODAL ==================== -->
+<div class="modal-backdrop" id="notice-popup-backdrop">
+  <div style="width:320px;height:320px;max-width:92vw;max-height:92vw;background:#ffffff;border:1px solid #cbd5e1;border-radius:14px;box-shadow:0 24px 60px rgba(15,23,42,0.28);display:flex;flex-direction:column;overflow:hidden;">
+    <div style="padding:16px 18px 10px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:8px;">
+      <div style="font-size:13px;font-weight:700;color:var(--accent);">📢 공지사항</div>
+      <span id="np-date" style="font-size:11px;color:var(--text-muted);"></span>
+    </div>
+    <div style="flex:1;padding:14px 18px;overflow-y:auto;">
+      <div id="np-title" style="font-size:15px;font-weight:700;color:var(--text-primary);margin-bottom:8px;line-height:1.35;"></div>
+      <div id="np-content" style="font-size:12.5px;color:var(--text-secondary);white-space:pre-wrap;line-height:1.55;"></div>
+    </div>
+    <div style="padding:10px 14px;border-top:1px solid var(--border);background:#f8fafc;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+      <button type="button" class="btn btn-dark" style="height:30px;padding:0 10px;font-size:11.5px;" onclick="hideNoticePopupFor24h()">하루 동안 닫기</button>
+      <button type="button" class="btn btn-primary" style="height:30px;padding:0 12px;font-size:11.5px;" onclick="closeNoticePopup()">닫기</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast"></div>
 
 <script>
@@ -765,9 +783,7 @@ const defaultState = {
   nextNo: 1,
   slots: [],
   dailyLedger: [],
-  notices: [
-    { id: 1, title: '[안내] 전체 합계 일수 환불 차감 및 슬롯 초기화 완료', author: 'wken12', date: '2026-12-24', content: '작업했던 슬롯 및 정산 기록이 초기화되었습니다. 이후 검색 데이터·기록·쿠키·캐시를 삭제해도 클라우드(Supabase)와 백업 저장소에서 데이터가 보존됩니다.' }
-  ]
+  notices: []
 };
 
 let state = loadState();
@@ -1070,12 +1086,8 @@ function canEditSlot(slot) {
   if (currentUser.role === 'admin' || currentUser.role === 'manager') return true;
   if (currentUser.role === 'distributor') return getDescendantUserIds(currentUser.id).includes(slot.userId);
   if (currentUser.role === 'agency') {
-    // 대행사는 본인 슬롯과 본인 직속 직광고주(user) 슬롯만 수정 가능
-    // 하부 대행사(agency) 슬롯 및 하부 대행사 밑 직광고주 슬롯은 수정 불가
-    if (slot.userId === currentUser.id) return true;
-    const owner = state.users.find(u => u.id === slot.userId);
-    if (!owner) return false;
-    return owner.parentId === currentUser.id && owner.role === 'user';
+    // 상위 대행사는 본인 및 자기 밑 모든 하부 계정(하부 대행사/직광고주 포함) 슬롯 수정 가능
+    return getDescendantUserIds(currentUser.id).includes(slot.userId);
   }
   return false;
 }
@@ -1120,6 +1132,7 @@ function enterApp(user, initialView) {
   document.getElementById('topbar-date').textContent = `기본 시작일(익일): ${getTomorrowISO()}`;
   const validViews = ['place', 'shopping', 'settlement', 'accounts', 'notices'];
   switchView(validViews.includes(initialView) ? initialView : 'place');
+  setTimeout(maybeShowNoticePopup, 120);
 }
 function restoreSession() {
   const savedId = localStorage.getItem(SESSION_USER_KEY);
@@ -1257,17 +1270,17 @@ function renderWorkspace(el, ws) {
           ${ws === 'shopping' ? `
           <tr>
             <th style="width:36px;"><input type="checkbox" id="chk-all" onchange="toggleAllChecks(this.checked);updateBulkButtonState()" /></th>
-            <th>NO</th><th>유저</th><th>상태값</th><th>구동날짜</th><th>종료일</th><th>작업일수</th><th>남은일수</th>
+            <th>NO</th><th>유저</th><th>상태값</th><th>구동날짜</th><th>종료일</th>
             <th>100위이내 키워드</th><th>단일MID</th><th>원부MID</th><th>상품URL</th><th>가격비교URL</th>
           </tr>` : `
           <tr>
             <th style="width:36px;"><input type="checkbox" id="chk-all" onchange="toggleAllChecks(this.checked);updateBulkButtonState()" /></th>
-            <th>NO</th><th>유저</th><th>상태값</th><th>구동날짜</th><th>종료일</th><th>작업일수</th><th>남은일수</th>
+            <th>NO</th><th>유저</th><th>상태값</th><th>구동날짜</th><th>종료일</th>
             <th>${wsNameLabel}</th><th>${wsUrlLabel}</th><th>${wsNoLabel}</th><th>순위추적키워드</th><th>유입키워드</th>
           </tr>`}
         </thead>
         <tbody>
-          ${slice.length === 0 ? `<tr><td colspan="13" style="text-align:center;padding:38px;color:var(--text-muted);">조회된 슬롯이 없습니다.</td></tr>` : slice.map(s => {
+          ${slice.length === 0 ? `<tr><td colspan="11" style="text-align:center;padding:38px;color:var(--text-muted);">조회된 슬롯이 없습니다.</td></tr>` : slice.map(s => {
             const prog = calcSlotProgress(s);
             const remColor = prog.remainingDays > 0 ? 'var(--status-run)' : 'var(--status-refund)';
             const dis = canEditSlot(s) ? '' : 'disabled style="opacity:0.65;cursor:not-allowed;"';
@@ -1277,8 +1290,6 @@ function renderWorkspace(el, ws) {
                 <td>${s.no}</td><td>${s.userId}${canEditSlot(s) ? '' : ' <span title="수정불가" style="font-size:10px;color:#64748b;">🔒</span>'}</td>
                 <td><span class="status-badge ${statusClassMap[s.status]||''}">${statusIconMap[s.status]||''} ${s.status}</span><span class="type-tag">${s.type||'신규'}</span></td>
                 <td>${s.startDate}</td><td>${s.endDate}</td>
-                <td style="font-weight:600;">${prog.workDay}일째</td>
-                <td style="font-weight:700;color:${remColor};">${prog.remainingDays}일</td>
                 <td><input type="text" class="cell-input" value="${escapeAttr(s.keyword)}" ${dis} onchange="updateSlotField(${s.no},'keyword',this.value)" /></td>
                 <td><input type="text" class="cell-input narrow" value="${escapeAttr(s.singleMid)}" ${dis} onchange="updateSlotField(${s.no},'singleMid',this.value)" /></td>
                 <td><input type="text" class="cell-input narrow" value="${escapeAttr(s.parentMid)}" ${dis} onchange="updateSlotField(${s.no},'parentMid',this.value)" /></td>
@@ -1291,8 +1302,6 @@ function renderWorkspace(el, ws) {
               <td>${s.no}</td><td>${s.userId}${canEditSlot(s) ? '' : ' <span title="수정불가" style="font-size:10px;color:#64748b;">🔒</span>'}</td>
               <td><span class="status-badge ${statusClassMap[s.status]||''}">${statusIconMap[s.status]||''} ${s.status}</span><span class="type-tag">${s.type||'신규'}</span></td>
               <td>${s.startDate}</td><td>${s.endDate}</td>
-              <td style="font-weight:600;">${prog.workDay}일째</td>
-              <td style="font-weight:700;color:${remColor};">${prog.remainingDays}일</td>
               <td><input type="text" class="cell-input" value="${escapeAttr(s.title)}" ${dis} onchange="updateSlotField(${s.no},'title',this.value)" /></td>
               <td><input type="text" class="cell-input wide" value="${escapeAttr(s.url)}" ${dis} onchange="updateSlotField(${s.no},'url',this.value)" /></td>
               <td><input type="text" class="cell-input narrow" value="${escapeAttr(s.refNo)}" ${dis} onchange="updateSlotField(${s.no},'refNo',this.value)" /></td>
@@ -1458,13 +1467,7 @@ function openSlotModal(ws) {
     : `<option value="유입플">유입플</option><option value="리워드">리워드</option><option value="복합플">복합플</option>`;
   const allowedIds = getVisibleUserIds();
   document.getElementById('sm-user').innerHTML = state.users
-    .filter(u => {
-      if (!allowedIds.includes(u.id)) return false;
-      if (currentUser.role === 'agency' && u.id !== currentUser.id) {
-        return u.parentId === currentUser.id && u.role === 'user';
-      }
-      return true;
-    })
+    .filter(u => allowedIds.includes(u.id))
     .map(u => `<option value="${u.id}" ${u.id === currentUser.id ? 'selected' : ''}>${u.id} / ${u.name}</option>`).join('');
   document.getElementById('sm-count').value = 1;
   document.getElementById('sm-start').value = getTomorrowISO();
@@ -1755,8 +1758,8 @@ function canManageAccount(targetUser) {
     return targetUser.role === 'agency' || targetUser.role === 'user';
   }
   if (currentUser.role === 'agency') {
-    // 대행사는 아무리 상위 계정이라도 자기 하부 대행사 계정은 수정 불가 (직광고주만 수정 가능)
-    return targetUser.role === 'user';
+    // 상위 대행사는 자기 밑 하부 계정(대행사, 직광고주) 수정 및 관리 가능
+    return targetUser.role === 'agency' || targetUser.role === 'user';
   }
   return false;
 }
@@ -1958,19 +1961,68 @@ function submitNewAccount() {
   showToast(`계정(${id}) 생성 완료`);
 }
 function renderNotices(el) {
-  const isAdmin = currentUser.role === 'admin';
+  const canWrite = currentUser && currentUser.role !== 'user';
+  const notices = Array.isArray(state.notices) ? state.notices : [];
   el.innerHTML = `
-    ${isAdmin ? `<div class="panel"><div class="panel-title">공지 등록</div><div style="display:flex;gap:8px;margin-bottom:8px;"><input id="nt-title" class="form-input" placeholder="제목" /><button class="btn btn-primary" onclick="addNotice()">등록</button></div><input id="nt-content" class="form-input" placeholder="내용" /></div>` : ''}
-    <div class="panel"><div class="panel-title">공지사항 목록</div>${state.notices.map(n => `<div style="padding:14px 0;border-bottom:1px solid var(--border);"><strong>${n.title}</strong><div style="color:var(--text-secondary);margin-top:4px;">${n.content}</div></div>`).join('')}</div>
+    ${canWrite ? `<div class="panel"><div class="panel-title">공지 등록</div><div style="display:flex;gap:8px;margin-bottom:8px;"><input id="nt-title" class="form-input" placeholder="제목을 입력하세요" /><button class="btn btn-primary" onclick="addNotice()">등록</button></div><textarea id="nt-content" class="form-input" style="height:88px;padding:10px 12px;resize:vertical;" placeholder="공지 내용을 입력하세요"></textarea></div>` : ''}
+    <div class="panel">
+      <div class="panel-title">공지사항 목록</div>
+      ${notices.length === 0 ? `<div style="padding:28px 0;text-align:center;color:var(--text-muted);">등록된 공지사항이 없습니다.</div>` : notices.map(n => `
+        <div style="padding:14px 0;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;justify-content:space-between;gap:12px;">
+          <div style="flex:1;min-width:0;">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <strong>${escapeAttr(n.title)}</strong>
+              <span style="font-size:11px;color:var(--text-muted);">${escapeAttr(n.date || '')}</span>
+            </div>
+            <div style="color:var(--text-secondary);margin-top:6px;white-space:pre-wrap;line-height:1.5;">${escapeAttr(n.content)}</div>
+          </div>
+          ${canWrite ? `<button class="btn btn-dark" style="height:28px;padding:0 10px;font-size:11.5px;color:#dc2626;border-color:#fca5a5;background:#fef2f2;flex-shrink:0;" onclick="deleteNotice(${Number(n.id)})">삭제</button>` : ''}
+        </div>
+      `).join('')}
+    </div>
   `;
 }
 function addNotice() {
   const title = document.getElementById('nt-title').value.trim();
   const content = document.getElementById('nt-content').value.trim();
-  if (!title || !content) return;
+  if (!title || !content) { showToast('제목과 내용을 모두 입력하세요.'); return; }
+  if (!Array.isArray(state.notices)) state.notices = [];
   state.notices.unshift({ id: Date.now(), title, content, author: currentUser.id, date: getTodayISO() });
   saveState();
   renderNotices(document.getElementById('view-container'));
+  showToast('공지사항이 등록되었습니다.');
+}
+function deleteNotice(id) {
+  if (!confirm('이 공지사항을 삭제하시겠습니까?')) return;
+  state.notices = (state.notices || []).filter(n => Number(n.id) !== Number(id));
+  saveState();
+  renderNotices(document.getElementById('view-container'));
+  showToast('공지사항이 삭제되었습니다.');
+}
+
+// ==================== NOTICE POPUP (24H HIDE) ====================
+const NOTICE_POPUP_HIDE_KEY = 'adboost_notice_hide_until';
+function maybeShowNoticePopup() {
+  const notices = Array.isArray(state.notices) ? state.notices : [];
+  if (notices.length === 0) return;
+  const hideUntil = Number(localStorage.getItem(NOTICE_POPUP_HIDE_KEY) || 0);
+  if (Date.now() < hideUntil) return;
+  const latest = notices[0];
+  const backdrop = document.getElementById('notice-popup-backdrop');
+  if (!backdrop) return;
+  document.getElementById('np-title').textContent = latest.title || '공지사항';
+  document.getElementById('np-date').textContent = latest.date || '';
+  document.getElementById('np-content').textContent = latest.content || '';
+  backdrop.classList.add('open');
+}
+function closeNoticePopup() {
+  const backdrop = document.getElementById('notice-popup-backdrop');
+  if (backdrop) backdrop.classList.remove('open');
+}
+function hideNoticePopupFor24h() {
+  localStorage.setItem(NOTICE_POPUP_HIDE_KEY, String(Date.now() + 24 * 60 * 60 * 1000));
+  closeNoticePopup();
+  showToast('24시간 동안 공지 팝업이 표시되지 않습니다.');
 }
 
 // ==================== BOOT (CLOUD-FIRST PERMANENT STORAGE) ====================
