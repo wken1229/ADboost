@@ -1091,6 +1091,12 @@ function canEditSlot(slot) {
   }
   return false;
 }
+function canEditSlotRow(slot) {
+  if (!canEditSlot(slot)) return false;
+  if (slot.status === '환불' || slot.locked) return false;
+  if (slot.status === '진행') return false;
+  return true;
+}
 function getVisibleSlots(workspace = null) {
   const allowed = getVisibleUserIds();
   return state.slots.filter(s => allowed.includes(s.userId) && (!workspace || s.workspace === workspace));
@@ -1212,8 +1218,10 @@ function renderWorkspace(el, ws) {
     if (wsFilter.status && s.status !== wsFilter.status) return false;
     if (wsFilter.query) {
       const q = wsFilter.query.toLowerCase();
-      return (s.title || '').toLowerCase().includes(q) || (s.keyword || '').toLowerCase().includes(q)
-        || (s.inflowKeyword || '').toLowerCase().includes(q) || (s.userId || '').toLowerCase().includes(q) || String(s.no).includes(q);
+      return [
+        s.title, s.url, s.refNo, s.keyword, s.inflowKeyword,
+        s.singleMid, s.parentMid, s.priceCompareUrl, s.userId, String(s.no)
+      ].some(v => String(v || '').toLowerCase().includes(q));
     }
     return true;
   }).sort((a, b) => b.no - a.no);
@@ -1261,7 +1269,7 @@ function renderWorkspace(el, ws) {
           <option value="" ${wsFilter.status===''?'selected':''}>전체상태</option>
           ${['대기','진행','중지','환불','완료'].map(st => `<option value="${st}" ${wsFilter.status===st?'selected':''}>${st}</option>`).join('')}
         </select>
-        <input class="search-input" id="ws-search-input" value="${escapeAttr(wsFilter.query)}" placeholder="${wsNameLabel}, 키워드, 유저 검색" onkeydown="if(event.key==='Enter')applyWsSearch('${ws}')" />
+        <input class="search-input" id="ws-search-input" value="${escapeAttr(wsFilter.query)}" placeholder="플레이스명, URL, 번호, 키워드, 유입키워드 검색" onkeydown="if(event.key==='Enter')applyWsSearch('${ws}')" />
         <button class="btn btn-primary" onclick="applyWsSearch('${ws}')">검색</button>
       </div>
     </div>
@@ -1285,11 +1293,13 @@ function renderWorkspace(el, ws) {
           ${slice.length === 0 ? `<tr><td colspan="11" style="text-align:center;padding:38px;color:var(--text-muted);">조회된 슬롯이 없습니다.</td></tr>` : slice.map(s => {
             const prog = calcSlotProgress(s);
             const remColor = prog.remainingDays > 0 ? 'var(--status-run)' : 'var(--status-refund)';
-            const dis = canEditSlot(s) ? '' : 'disabled style="opacity:0.65;cursor:not-allowed;"';
+            const rowEditable = canEditSlotRow(s);
+            const dis = rowEditable ? '' : 'disabled style="opacity:0.65;cursor:not-allowed;"';
+            const lockReason = !canEditSlot(s) ? '수정불가' : (s.status === '진행' ? '진행중 수정불가 (중지 후 수정)' : '수정불가');
             if (ws === 'shopping') {
               return `<tr>
                 <td><input type="checkbox" class="slot-chk" value="${s.no}" ${canEditSlot(s) ? '' : 'disabled title="하부 대행사 슬롯은 수정 불가"'} onchange="updateBulkButtonState()" /></td>
-                <td>${s.no}</td><td>${s.userId}${canEditSlot(s) ? '' : ' <span title="수정불가" style="font-size:10px;color:#64748b;">🔒</span>'}</td>
+                <td>${s.no}</td><td>${s.userId}${rowEditable ? '' : ` <span title="${lockReason}" style="font-size:10px;color:#64748b;">🔒</span>`}</td>
                 <td><span class="status-badge ${statusClassMap[s.status]||''}">${statusIconMap[s.status]||''} ${s.status}</span><span class="type-tag">${s.type||'신규'}</span></td>
                 <td>${s.startDate}</td><td>${s.endDate}</td>
                 <td><input type="text" class="cell-input" value="${escapeAttr(s.keyword)}" ${dis} onchange="updateSlotField(${s.no},'keyword',this.value)" /></td>
@@ -1301,7 +1311,7 @@ function renderWorkspace(el, ws) {
             }
             return `<tr>
               <td><input type="checkbox" class="slot-chk" value="${s.no}" ${canEditSlot(s) ? '' : 'disabled title="하부 대행사 슬롯은 수정 불가"'} onchange="updateBulkButtonState()" /></td>
-              <td>${s.no}</td><td>${s.userId}${canEditSlot(s) ? '' : ' <span title="수정불가" style="font-size:10px;color:#64748b;">🔒</span>'}</td>
+              <td>${s.no}</td><td>${s.userId}${rowEditable ? '' : ` <span title="${lockReason}" style="font-size:10px;color:#64748b;">🔒</span>`}</td>
               <td><span class="status-badge ${statusClassMap[s.status]||''}">${statusIconMap[s.status]||''} ${s.status}</span><span class="type-tag">${s.type||'신규'}</span></td>
               <td>${s.startDate}</td><td>${s.endDate}</td>
               <td><input type="text" class="cell-input" value="${escapeAttr(s.title)}" ${dis} onchange="updateSlotField(${s.no},'title',this.value)" /></td>
@@ -1326,6 +1336,7 @@ function renderWorkspace(el, ws) {
 function updateSlotField(no, field, value) {
   const slot = state.slots.find(s => s.no === no);
   if (!slot || !canEditSlot(slot)) { showToast('현재 계정은 슬롯을 수정할 수 없습니다.'); return; }
+  if (!canEditSlotRow(slot)) { showToast('진행 중인 슬롯은 수정할 수 없습니다. 중지 후 수정해주세요.'); return; }
   slot[field] = value;
   saveState();
   showToast(`슬롯 #${no} 저장 완료`);
@@ -1429,9 +1440,12 @@ function bulkAction(action, extendDays = 10) {
 
     if (action === 'start') {
       s.status = '진행';
+      s.editLocked = true;
       processed++;
     } else if (action === 'stop') {
       s.status = '중지';
+      s.locked = false;
+      s.editLocked = false;
       processed++;
     } else if (action === 'extend') {
       s.endDate = addDaysISO(s.endDate, extendDays);
