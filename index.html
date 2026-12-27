@@ -772,7 +772,7 @@ function escapeAttr(val) {
 const STORAGE_KEY = 'boost_platform_v8_reset';
 const LEGACY_KEYS = ['boost_platform_v7_clean', 'boost_platform_v6'];
 const BACKUP_KEY = 'boost_platform_backup_safe';
-// RESET_MARKER_KEY 제거됨: 캐시 삭제 시 서버 데이터 초기화 방지
+const CLEAR_SLOTS_ONCE_KEY = 'adboost_clear_slots_once_v1';
 
 const defaultState = {
   updatedAt: Date.now(),
@@ -879,7 +879,6 @@ function scheduleCloudPush() {
 }
 async function pushToCloud() {
   if (!AUTO_SYNC.enabled || AUTO_SYNC.saving) return;
-  // 캐시/쿠키/저장소 삭제 직후 빈 로컬 상태가 서버 데이터를 절대 덮어쓰지 못하도록 이중 차단
   if (!AUTO_SYNC.hydratedFromCloud) {
     await pullFromCloud();
     if (!AUTO_SYNC.hydratedFromCloud) return;
@@ -968,7 +967,6 @@ async function pullFromCloud() {
 
     let nextState = normalizedRemote;
     if (hasLocalPending) {
-      // 실제로 이 기기에서 방금 저장/수정한 변경사항이 아직 서버에 안 올라갔을 때만 병합
       nextState = mergeStatesBidirectional(normalizedRemote, state);
     }
     const nextHash = computeStateHash(nextState);
@@ -1086,7 +1084,6 @@ function canEditSlot(slot) {
   if (currentUser.role === 'admin' || currentUser.role === 'manager') return true;
   if (currentUser.role === 'distributor') return getDescendantUserIds(currentUser.id).includes(slot.userId);
   if (currentUser.role === 'agency') {
-    // 상위 대행사는 본인 및 자기 밑 모든 하부 계정(하부 대행사/직광고주 포함) 슬롯 수정 가능
     return getDescendantUserIds(currentUser.id).includes(slot.userId);
   }
   return false;
@@ -1112,7 +1109,6 @@ document.getElementById('login-form').addEventListener('submit', async e => {
   const pw = document.getElementById('login-pw').value.trim();
   let found = state.users.find(u => u.id === id && u.pw === pw);
   if (!found && AUTO_SYNC.enabled) {
-    // 캐시 삭제 직후 로그인 시 서버에서 즉시 계정을 불러온 뒤 다시 확인
     await pullFromCloud();
     found = state.users.find(u => u.id === id && u.pw === pw);
   }
@@ -1130,7 +1126,6 @@ const SESSION_VIEW_KEY = 'adboost_session_view';
 function enterApp(user, initialView) {
   currentUser = user;
   localStorage.setItem(SESSION_USER_KEY, user.id);
-  // 신규 계정 첫 로그인 시 본인이 만든 빈 슬롯이 자동 노출/생성되지 않도록 방어
   wsFilter = { status: '', query: '', page: 1 };
   document.getElementById('login-screen').style.display = 'none';
   document.getElementById('app').style.display = 'block';
@@ -1454,7 +1449,6 @@ function bulkAction(action, extendDays = 10) {
       logSettlementEvent(s.userId, '연장', extendDays, 1, getTodayISO(), s.no, s.workspace || currentView);
       processed++;
     } else if (action === 'refund') {
-      // 전체 합계 일수는 환불 일수에서만 차감되도록 고정
       const rawDays = (Number(s.newDays) || 0) + (Number(s.extDays) || 0);
       const fallbackDays = (s.startDate && s.endDate) ? diffDaysInclusive(s.startDate, s.endDate) : 10;
       const days = Math.max(1, rawDays > 0 ? rawDays : fallbackDays);
@@ -1591,7 +1585,7 @@ function downloadSelectedExcel(ws) {
 let settlementViewMode = 'daily';
 let settlementFilterDate = '';
 let settlementFilterWeekday = '';
-let settlementAccountChannel = 'all'; // 'all' | 'place' | 'shopping'
+let settlementAccountChannel = 'all';
 
 function setSettlementAccountChannel(ch) {
   settlementAccountChannel = ch;
@@ -1617,14 +1611,11 @@ function renderSettlement(el) {
     return 'place';
   };
 
-  // 날짜 필터가 적용된 원장
   const dateFilteredLedger = settlementFilterDate ? ledger.filter(e => e.date === settlementFilterDate) : ledger;
-  // 선택된 채널(전체/플레이스/쇼핑)에 따라 상단 전체 신규/연장/환불/합계 일수 필터링
   const channelFilterFn = (ws) => settlementAccountChannel === 'all' || ws === settlementAccountChannel;
   const targetLedger = dateFilteredLedger.filter(e => channelFilterFn(inferEntryWs(e)));
   const channelSlots = visibleSlots.filter(s => channelFilterFn(s.workspace || 'place'));
 
-  // 전체 신규 일수 / 전체 연장 일수 / 전체 환불 일수 / 전체 합계 일수
   let allNewDays = targetLedger.filter(e => e.type === '신규').reduce((a, b) => a + (Number(b.days) || 0), 0);
   let allExtDays = targetLedger.filter(e => e.type === '연장').reduce((a, b) => a + (Number(b.days) || 0), 0);
   let allRefDays = targetLedger.filter(e => e.type === '환불').reduce((a, b) => a + (Number(b.days) || 0), 0);
@@ -1667,7 +1658,6 @@ function renderSettlement(el) {
   if (settlementFilterWeekday) wdRows = wdRows.filter(r => r.weekday === settlementFilterWeekday);
 
   const calcChannelMetrics = (userId, channel) => {
-    // 본인 계정 + 본인 하부 계정(자식/손자 포함)에서 작업된 일수를 상위 계정에도 함께 집계
     const teamIds = new Set(getDescendantUserIds(userId));
     const uLedger = dateFilteredLedger.filter(entry => teamIds.has(entry.userId) && (channel === 'all' || inferEntryWs(entry) === channel));
     const n = uLedger.filter(x => x.type === '신규').reduce((a, b) => a + (Number(b.days) || 0), 0);
@@ -1770,11 +1760,9 @@ function canManageAccount(targetUser) {
   if (!descendants.has(targetUser.id)) return false;
   if (currentUser.role === 'admin' || currentUser.role === 'manager') return true;
   if (currentUser.role === 'distributor') {
-    // 총판은 본인 밑 대행사, 직광고주 수정 가능
     return targetUser.role === 'agency' || targetUser.role === 'user';
   }
   if (currentUser.role === 'agency') {
-    // 상위 대행사는 자기 밑 하부 계정(대행사, 직광고주) 수정 및 관리 가능
     return targetUser.role === 'agency' || targetUser.role === 'user';
   }
   return false;
@@ -1788,7 +1776,6 @@ function canDeleteAccount(targetUser) {
   if (!descendants.has(targetUser.id)) return false;
   if (currentUser.role === 'admin' || currentUser.role === 'manager') return true;
   if (currentUser.role === 'distributor' || currentUser.role === 'agency') {
-    // 총판 및 대행사는 본인 밑 하부 계정(대행사/직광고주) 삭제 가능
     return targetUser.role === 'agency' || targetUser.role === 'user';
   }
   return false;
@@ -1860,7 +1847,6 @@ function openAccountEditModal(userId) {
   } else if (isTopAdmin) {
     roleOptions = `<option value="manager" ${target.role==='manager'?'selected':''}>관리자</option><option value="distributor" ${target.role==='distributor'?'selected':''}>총판</option><option value="agency" ${target.role==='agency'?'selected':''}>대행사</option><option value="user" ${target.role==='user'?'selected':''}>직광고주</option>`;
   } else {
-    // 총판은 대행사, 직광고주만 지정 가능 (총판 불가)
     roleOptions = `<option value="agency" ${target.role==='agency'?'selected':''}>대행사</option><option value="user" ${target.role==='user'?'selected':''}>직광고주</option>`;
   }
   document.getElementById('ae-role').innerHTML = roleOptions;
@@ -1937,7 +1923,6 @@ function openAccountModal(mode = 'sub') {
   } else if (isTopAdmin) {
     roleHtml = `<option value="manager">관리자</option><option value="distributor">총판</option><option value="agency">대행사</option><option value="user">직광고주</option>`;
   } else {
-    // 총판 및 대행사 계정은 하위 계정 생성 시 대행사, 직광고주만 생성 가능
     roleHtml = `<option value="agency">대행사</option><option value="user">직광고주</option>`;
   }
   const acRole = document.getElementById('ac-role');
@@ -1966,7 +1951,6 @@ function submitNewAccount() {
   }
   if (state.users.some(u => u.id === id)) { showToast('이미 존재하는 아이디입니다.'); return; }
   state.users.push({ id, pw, name, company: company || name, role, parentId: currentUser.id });
-  // 신규 생성된 계정 아이디에 혹시 남아있는 기존/더미 슬롯이 있다면 모두 제거하여 빈 상태로 시작
   state.slots = (state.slots || []).filter(s => s.userId !== id);
   if (Array.isArray(state.dailyLedger)) {
     state.dailyLedger = state.dailyLedger.filter(e => e.userId !== id);
@@ -2098,9 +2082,8 @@ function hideNoticePopupFor24h() {
   showToast('24시간 동안 공지 팝업이 표시되지 않습니다.');
 }
 
-// ==================== BOOT (CLOUD-FIRST PERMANENT STORAGE) ====================
+// ==================== BOOT (CLOUD-FIRST PERMANENT STORAGE + ONE-TIME SLOT CLEAR) ====================
 (async function bootApp() {
-  // 캐시/쿠키/localStorage를 삭제해도 서버(Supabase) 데이터를 절대 덮어쓰지 않고 최우선으로 복구
   window.slots = Array.isArray(state.slots) ? state.slots : [];
   AUTO_SYNC.lastHash = computeStateHash(state);
   restoreSession();
@@ -2134,8 +2117,23 @@ function hideNoticePopupFor24h() {
       await pullFromCloud();
     } catch (err) {}
   }
-  // 캐시·쿠키 삭제 시 빈 슬롯이 자동 삭제되는 현상을 방지하기 위해 자동 삭제 로직 제거됨
-  // 클라우드 복구 후 세션이 있다면 화면을 최신 데이터로 다시 그림
+
+  // 기존 생성된 모든 슬롯 및 정산 원장 1회 일괄 초기화 (계정/공지사항은 유지)
+  if (localStorage.getItem(CLEAR_SLOTS_ONCE_KEY) !== 'done') {
+    state.slots = [];
+    state.dailyLedger = [];
+    state.nextNo = 1;
+    state.updatedAt = Date.now();
+    window.slots = [];
+    localStorage.setItem(CLEAR_SLOTS_ONCE_KEY, 'done');
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    localStorage.setItem(BACKUP_KEY, JSON.stringify(state));
+    idbSaveState(state);
+    if (AUTO_SYNC.hydratedFromCloud) {
+      await pushToCloud();
+    }
+  }
+
   if (currentUser) {
     const refreshedUser = state.users.find(u => u.id === currentUser.id);
     if (refreshedUser) currentUser = refreshedUser;
