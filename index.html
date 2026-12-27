@@ -1114,6 +1114,7 @@ document.getElementById('login-form').addEventListener('submit', async e => {
     document.getElementById('login-error').textContent = '아이디 또는 비밀번호가 일치하지 않습니다.';
     return;
   }
+  localStorage.removeItem(NOTICE_POPUP_SESSION_CLOSED_KEY);
   enterApp(found, 'place');
 });
 
@@ -1145,6 +1146,7 @@ function logout() {
   currentUser = null;
   localStorage.removeItem(SESSION_USER_KEY);
   localStorage.removeItem(SESSION_VIEW_KEY);
+  localStorage.removeItem(NOTICE_POPUP_SESSION_CLOSED_KEY);
   document.getElementById('app').style.display = 'none';
   document.getElementById('login-screen').style.display = 'flex';
 }
@@ -2000,13 +2002,15 @@ function deleteNotice(id) {
   showToast('공지사항이 삭제되었습니다.');
 }
 
-// ==================== NOTICE POPUP (24H HIDE) ====================
+// ==================== NOTICE POPUP (24H HIDE & SESSION CLOSE) ====================
 const NOTICE_POPUP_HIDE_KEY = 'adboost_notice_hide_until';
+const NOTICE_POPUP_SESSION_CLOSED_KEY = 'adboost_notice_closed_in_session';
 function maybeShowNoticePopup() {
   const notices = Array.isArray(state.notices) ? state.notices : [];
   if (notices.length === 0) return;
   const hideUntil = Number(localStorage.getItem(NOTICE_POPUP_HIDE_KEY) || 0);
   if (Date.now() < hideUntil) return;
+  if (localStorage.getItem(NOTICE_POPUP_SESSION_CLOSED_KEY) === '1') return;
   const latest = notices[0];
   const backdrop = document.getElementById('notice-popup-backdrop');
   if (!backdrop) return;
@@ -2016,12 +2020,14 @@ function maybeShowNoticePopup() {
   backdrop.classList.add('open');
 }
 function closeNoticePopup() {
+  localStorage.setItem(NOTICE_POPUP_SESSION_CLOSED_KEY, '1');
   const backdrop = document.getElementById('notice-popup-backdrop');
   if (backdrop) backdrop.classList.remove('open');
 }
 function hideNoticePopupFor24h() {
   localStorage.setItem(NOTICE_POPUP_HIDE_KEY, String(Date.now() + 24 * 60 * 60 * 1000));
-  closeNoticePopup();
+  const backdrop = document.getElementById('notice-popup-backdrop');
+  if (backdrop) backdrop.classList.remove('open');
   showToast('24시간 동안 공지 팝업이 표시되지 않습니다.');
 }
 
