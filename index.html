@@ -1962,14 +1962,34 @@ function submitNewAccount() {
   renderAccounts(document.getElementById('view-container'));
   showToast(`계정(${id}) 생성 완료`);
 }
+function canManageNotices() {
+  const role = String((currentUser && currentUser.role) || '').trim().toLowerCase();
+  const id = String((currentUser && currentUser.id) || '').trim().toLowerCase();
+  return role === 'admin' || role === 'manager' || id === 'wken12';
+}
+let editingNoticeId = null;
 function renderNotices(el) {
-  const canWrite = currentUser && currentUser.role !== 'user';
+  const canManage = canManageNotices();
+  if (!canManage) editingNoticeId = null;
   const notices = Array.isArray(state.notices) ? state.notices : [];
+  const editing = (canManage && editingNoticeId != null) ? notices.find(n => Number(n.id) === Number(editingNoticeId)) : null;
   el.innerHTML = `
-    ${canWrite ? `<div class="panel"><div class="panel-title">공지 등록</div><div style="display:flex;gap:8px;margin-bottom:8px;"><input id="nt-title" class="form-input" placeholder="제목을 입력하세요" /><button class="btn btn-primary" onclick="addNotice()">등록</button></div><textarea id="nt-content" class="form-input" style="height:88px;padding:10px 12px;resize:vertical;" placeholder="공지 내용을 입력하세요"></textarea></div>` : ''}
+    ${canManage ? `
+      <div class="panel">
+        <div class="panel-title">${editing ? '공지 수정' : '공지 등록'}</div>
+        <div style="display:flex;gap:8px;margin-bottom:8px;">
+          <input id="nt-title" class="form-input" placeholder="제목을 입력하세요" value="${editing ? escapeAttr(editing.title) : ''}" />
+          <button class="btn btn-primary" onclick="${editing ? `saveEditedNotice(${Number(editing.id)})` : 'addNotice()'}">${editing ? '수정 저장' : '등록'}</button>
+          ${editing ? `<button class="btn btn-dark" onclick="cancelEditNotice()">취소</button>` : ''}
+        </div>
+        <textarea id="nt-content" class="form-input" style="height:88px;padding:10px 12px;resize:vertical;" placeholder="공지 내용을 입력하세요">${editing ? escapeAttr(editing.content) : ''}</textarea>
+      </div>
+    ` : ''}
     <div class="panel">
       <div class="panel-title">공지사항 목록</div>
-      ${notices.length === 0 ? `<div style="padding:28px 0;text-align:center;color:var(--text-muted);">등록된 공지사항이 없습니다.</div>` : notices.map(n => `
+      ${notices.length === 0 ? `<div style="padding:28px 0;text-align:center;color:var(--text-muted);">등록된 공지사항이 없습니다.</div>` : notices.map(n => {
+        const showRowActions = canManageNotices();
+        return `
         <div style="padding:14px 0;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;justify-content:space-between;gap:12px;">
           <div style="flex:1;min-width:0;">
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -1978,13 +1998,20 @@ function renderNotices(el) {
             </div>
             <div style="color:var(--text-secondary);margin-top:6px;white-space:pre-wrap;line-height:1.5;">${escapeAttr(n.content)}</div>
           </div>
-          ${canWrite ? `<button class="btn btn-dark" style="height:28px;padding:0 10px;font-size:11.5px;color:#dc2626;border-color:#fca5a5;background:#fef2f2;flex-shrink:0;" onclick="deleteNotice(${Number(n.id)})">삭제</button>` : ''}
+          ${showRowActions ? `
+            <div style="display:flex;gap:6px;flex-shrink:0;">
+              <button class="btn btn-dark" style="height:28px;padding:0 10px;font-size:11.5px;" onclick="startEditNotice(${Number(n.id)})">수정</button>
+              <button class="btn btn-dark" style="height:28px;padding:0 10px;font-size:11.5px;color:#dc2626;border-color:#fca5a5;background:#fef2f2;" onclick="deleteNotice(${Number(n.id)})">삭제</button>
+            </div>
+          ` : ''}
         </div>
-      `).join('')}
+      `;
+      }).join('')}
     </div>
   `;
 }
 function addNotice() {
+  if (!canManageNotices()) { showToast('최고 관리자 또는 관리자 계정만 공지사항을 등록할 수 있습니다.'); return; }
   const title = document.getElementById('nt-title').value.trim();
   const content = document.getElementById('nt-content').value.trim();
   if (!title || !content) { showToast('제목과 내용을 모두 입력하세요.'); return; }
@@ -1994,9 +2021,35 @@ function addNotice() {
   renderNotices(document.getElementById('view-container'));
   showToast('공지사항이 등록되었습니다.');
 }
+function startEditNotice(id) {
+  if (!canManageNotices()) { showToast('최고 관리자 또는 관리자 계정만 공지사항을 수정할 수 있습니다.'); return; }
+  editingNoticeId = Number(id);
+  renderNotices(document.getElementById('view-container'));
+}
+function cancelEditNotice() {
+  editingNoticeId = null;
+  renderNotices(document.getElementById('view-container'));
+}
+function saveEditedNotice(id) {
+  if (!canManageNotices()) { showToast('최고 관리자 또는 관리자 계정만 공지사항을 수정할 수 있습니다.'); return; }
+  const title = document.getElementById('nt-title').value.trim();
+  const content = document.getElementById('nt-content').value.trim();
+  if (!title || !content) { showToast('제목과 내용을 모두 입력하세요.'); return; }
+  const target = (state.notices || []).find(n => Number(n.id) === Number(id));
+  if (!target) return;
+  target.title = title;
+  target.content = content;
+  target.date = getTodayISO();
+  editingNoticeId = null;
+  saveState();
+  renderNotices(document.getElementById('view-container'));
+  showToast('공지사항이 수정되었습니다.');
+}
 function deleteNotice(id) {
+  if (!canManageNotices()) { showToast('최고 관리자 또는 관리자 계정만 공지사항을 삭제할 수 있습니다.'); return; }
   if (!confirm('이 공지사항을 삭제하시겠습니까?')) return;
   state.notices = (state.notices || []).filter(n => Number(n.id) !== Number(id));
+  if (Number(editingNoticeId) === Number(id)) editingNoticeId = null;
   saveState();
   renderNotices(document.getElementById('view-container'));
   showToast('공지사항이 삭제되었습니다.');
