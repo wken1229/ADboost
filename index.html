@@ -339,6 +339,20 @@
   .mini-size-btn:hover { border-color: var(--accent); color: var(--text-primary); }
   .mini-size-btn.active { background: var(--accent-bg); border-color: var(--accent); color: var(--accent); font-weight: 700; }
 
+  /* Hierarchy Tree Helpers in Settlement */
+  .tree-row-child td:first-child { position: relative; }
+  .tree-badge {
+    display: inline-block;
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: #eff6ff;
+    color: #1d4ed8;
+    border: 1px solid #bfdbfe;
+    margin-left: 6px;
+    font-weight: 600;
+  }
+
   /* Modal */
   .modal-backdrop {
     display: none; position: fixed; inset: 0;
@@ -971,7 +985,7 @@ function mergeStatesBidirectional(localState, remoteState) {
       const seen = new Set();
       const merged = [];
       [...(other.dailyLedger || []), ...(base.dailyLedger || [])].forEach(e => {
-        const key = `${e.date}|${e.userId}|${e.type}|${e.days}|${e.count}|${e.slotNo || ''}|${e.ts || ''}`;
+        const key = `${e.date}|${e.userId}|${e.operatorId || ''}|${e.type}|${e.days}|${e.count}|${e.slotNo || ''}|${e.ts || ''}`;
         if (!seen.has(key)) { seen.add(key); merged.push(e); }
       });
       return merged;
@@ -1056,16 +1070,19 @@ function idbLoadState() {
   })).catch(() => null);
 }
 
-function logSettlementEvent(userId, type, days, count = 1, date = getTodayISO(), slotNo = null, workspace = null) {
+// operatorId: 실제로 슬롯추가/연장/환불 작업을 수행한 계정(기본값은 target userId)
+function logSettlementEvent(userId, type, days, count = 1, date = getTodayISO(), slotNo = null, workspace = null, operatorId = null) {
   if (!Array.isArray(state.dailyLedger)) state.dailyLedger = [];
   let resolvedWorkspace = workspace;
   if (!resolvedWorkspace && slotNo !== null && slotNo !== undefined) {
     const foundSlot = (state.slots || []).find(s => Number(s.no) === Number(slotNo));
     if (foundSlot && foundSlot.workspace) resolvedWorkspace = foundSlot.workspace;
   }
+  const actor = operatorId || (currentUser && currentUser.id) || userId;
   state.dailyLedger.push({
     date,
     userId,
+    operatorId: actor,
     workspace: resolvedWorkspace || 'place',
     type,
     days: Number(days) || 0,
@@ -1393,7 +1410,6 @@ function isEmptySlotRow(s) {
   return fields.every(v => !String(v || '').trim());
 }
 
-
 function purgeOpenedEmptySlotsAuto() {
   if (!Array.isArray(state.slots) || state.slots.length === 0) return false;
   const emptyNos = new Set(state.slots.filter(isEmptySlotRow).map(s => Number(s.no)));
@@ -1464,6 +1480,7 @@ function bulkAction(action, extendDays = 10) {
   const nos = getSelectedNos();
   if (!nos.length) { showToast('작업할 슬롯을 선택해주세요.'); return; }
   let processed = 0, refundBlocked = 0;
+  const actorId = currentUser.id;
 
   state.slots.forEach(s => {
     if (!nos.includes(s.no) || !canEditSlot(s)) return;
@@ -1482,7 +1499,7 @@ function bulkAction(action, extendDays = 10) {
       s.endDate = addDaysISO(s.endDate, extendDays);
       s.extDays = (s.extDays || 0) + extendDays;
       s.type = '연장';
-      logSettlementEvent(s.userId, '연장', extendDays, 1, getTodayISO(), s.no, s.workspace || currentView);
+      logSettlementEvent(s.userId, '연장', extendDays, 1, getTodayISO(), s.no, s.workspace || currentView, actorId);
       processed++;
     } else if (action === 'refund') {
       const rawDays = (Number(s.newDays) || 0) + (Number(s.extDays) || 0);
@@ -1491,7 +1508,7 @@ function bulkAction(action, extendDays = 10) {
       s.status = '환불';
       s.locked = true;
       s.refundDays = (s.refundDays || 0) + days;
-      logSettlementEvent(s.userId, '환불', days, 1, getTodayISO(), s.no, s.workspace || currentView);
+      logSettlementEvent(s.userId, '환불', days, 1, getTodayISO(), s.no, s.workspace || currentView, actorId);
       processed++;
     }
   });
@@ -1553,17 +1570,18 @@ function submitNewSlots() {
   const method = document.getElementById('sm-method').value;
   const memo = document.getElementById('sm-memo').value.trim();
   const days = diffDaysInclusive(startDate, endDate);
+  const actorId = currentUser.id;
 
   const createdToday = getTodayISO();
   for (let i = 0; i < count; i++) {
     const newNo = state.nextNo++;
     state.slots.push({
-      no: newNo, workspace: currentView, userId, status: '대기', type: '신규',
+      no: newNo, workspace: currentView, userId, operatorId: actorId, status: '대기', type: '신규',
       createdDate: createdToday, startDate, endDate, title: '', url: '', refNo: '',
       keyword: '', inflowKeyword: '', singleMid: '', parentMid: '', priceCompareUrl: '',
       method, newDays: days, extDays: 0, refundDays: 0, memo
     });
-    logSettlementEvent(userId, '신규', days, 1, createdToday, newNo, currentView);
+    logSettlementEvent(userId, '신규', days, 1, createdToday, newNo, currentView, actorId);
   }
   saveState();
   closeSlotModal();
@@ -1582,6 +1600,7 @@ function handleExcelUpload(e) {
     let added = 0;
     const tomorrow = getTomorrowISO();
     const createdToday = getTodayISO();
+    const actorId = currentUser.id;
     for (let i = 1; i < lines.length; i++) {
       const cols = lines[i].split(',').map(c => c.replace(/^"|"$/g, '').trim());
       if (cols.length < 2) continue;
@@ -1590,12 +1609,12 @@ function handleExcelUpload(e) {
       const endDate = cols[5] || addDaysISO(tomorrow, 9);
       const days = diffDaysInclusive(startDate, endDate);
       state.slots.push({
-        no: newNo, workspace: currentView, userId: currentUser.id, status: '대기', type: '신규',
+        no: newNo, workspace: currentView, userId: actorId, operatorId: actorId, status: '대기', type: '신규',
         createdDate: createdToday, startDate, endDate,
         title: cols[6] || '', url: cols[7] || '', refNo: cols[8] || '', keyword: cols[9] || '',
         inflowKeyword: cols[10] || '', method: cols[11] || '트래픽', newDays: days, extDays: 0, refundDays: 0, memo: '엑셀 업로드'
       });
-      logSettlementEvent(currentUser.id, '신규', days, 1, createdToday, newNo, currentView);
+      logSettlementEvent(actorId, '신규', days, 1, createdToday, newNo, currentView, actorId);
       added++;
     }
     saveState();
@@ -1632,10 +1651,44 @@ function setSettlementMode(m) { settlementViewMode = m; renderSettlement(documen
 function setSettlementDate(v) { settlementFilterDate = v; selectedDateFilter = v; renderSettlement(document.getElementById('view-container')); }
 function setSettlementWeekday(v) { settlementFilterWeekday = v; renderSettlement(document.getElementById('view-container')); }
 
+function buildOrderedUserTree(allowedIds) {
+  const allowedSet = new Set(allowedIds);
+  const usersInScope = state.users.filter(u => allowedSet.has(u.id));
+  const userById = new Map(usersInScope.map(u => [u.id, u]));
+  const childrenMap = new Map();
+  usersInScope.forEach(u => {
+    const p = (u.parentId && allowedSet.has(u.parentId) && u.parentId !== u.id) ? u.parentId : null;
+    if (!childrenMap.has(p)) childrenMap.set(p, []);
+    childrenMap.get(p).push(u);
+  });
+
+  const ordered = [];
+  const visited = new Set();
+  function dfs(parentKey, depth) {
+    const list = childrenMap.get(parentKey) || [];
+    list.forEach(u => {
+      if (visited.has(u.id)) return;
+      visited.add(u.id);
+      const hasChildren = (childrenMap.get(u.id) || []).length > 0;
+      ordered.push({ u, depth, hasChildren });
+      dfs(u.id, depth + 1);
+    });
+  }
+  dfs(null, 0);
+  // 고아/순환 계정 방어
+  usersInScope.forEach(u => {
+    if (!visited.has(u.id)) {
+      visited.add(u.id);
+      ordered.push({ u, depth: 0, hasChildren: false });
+    }
+  });
+  return ordered;
+}
+
 function renderSettlement(el) {
   const allowedIds = getVisibleUserIds();
   const isAdmin = currentUser.role === 'admin';
-  const ledger = (state.dailyLedger || []).filter(entry => allowedIds.includes(entry.userId));
+  const ledger = (state.dailyLedger || []).filter(entry => allowedIds.includes(entry.userId) || (entry.operatorId && allowedIds.includes(entry.operatorId)));
   const visibleSlots = (state.slots || []).filter(s => allowedIds.includes(s.userId));
 
   const inferEntryWs = (entry) => {
@@ -1693,9 +1746,15 @@ function renderSettlement(el) {
   let wdRows = weekdaysOrder.map(w => wdMap[w]);
   if (settlementFilterWeekday) wdRows = wdRows.filter(r => r.weekday === settlementFilterWeekday);
 
-  const calcChannelMetrics = (userId, channel) => {
-    const teamIds = new Set(getDescendantUserIds(userId));
-    const uLedger = dateFilteredLedger.filter(entry => teamIds.has(entry.userId) && (channel === 'all' || inferEntryWs(entry) === channel));
+  // [핵심 수정] 계정별 정산 집계:
+  // 각 계정이 "직접 작업한(operatorId || userId === acctId)" 일수만 집계하여
+  // 예: 1번(관리자/총판) -> 2번(하위) -> 3번(하위) 구조에서
+  // 2번이 3번에 슬롯을 열고 작업한 일수는 2번 계정에 잡히고, 1번 계정에는 2번이 작업한 일수가 이중 합산되지 않음.
+  const calcDirectAccountMetrics = (userId, channel) => {
+    const uLedger = dateFilteredLedger.filter(entry => {
+      const actor = entry.operatorId || entry.userId;
+      return actor === userId && (channel === 'all' || inferEntryWs(entry) === channel);
+    });
     const n = uLedger.filter(x => x.type === '신규').reduce((a, b) => a + (Number(b.days) || 0), 0);
     const nCnt = uLedger.filter(x => x.type === '신규').reduce((a, b) => a + (Number(b.count) || 0), 0);
     const e = uLedger.filter(x => x.type === '연장').reduce((a, b) => a + (Number(b.days) || 0), 0);
@@ -1703,11 +1762,12 @@ function renderSettlement(el) {
     return { cnt: nCnt, n, e, r, t: Math.max(0, n + e - r) };
   };
 
-  const userRows = state.users.filter(u => allowedIds.includes(u.id)).map(u => {
-    const placeM = calcChannelMetrics(u.id, 'place');
-    const shoppingM = calcChannelMetrics(u.id, 'shopping');
-    const activeM = settlementAccountChannel === 'place' ? placeM : settlementAccountChannel === 'shopping' ? shoppingM : calcChannelMetrics(u.id, 'all');
-    return { u, placeM, shoppingM, ...activeM };
+  const orderedTree = buildOrderedUserTree(allowedIds);
+  const userRows = orderedTree.map(({ u, depth, hasChildren }) => {
+    const placeM = calcDirectAccountMetrics(u.id, 'place');
+    const shoppingM = calcDirectAccountMetrics(u.id, 'shopping');
+    const activeM = settlementAccountChannel === 'place' ? placeM : settlementAccountChannel === 'shopping' ? shoppingM : calcDirectAccountMetrics(u.id, 'all');
+    return { u, depth, hasChildren, placeM, shoppingM, ...activeM };
   });
 
   el.innerHTML = `
@@ -1750,7 +1810,10 @@ function renderSettlement(el) {
 
     <div class="panel">
       <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;">
-        <div class="panel-title" style="margin:0;">계정별 정산 집계</div>
+        <div>
+          <div class="panel-title" style="margin:0;">계정별 정산 집계 (계층 트리 · 직접 작업 기준)</div>
+          <div style="font-size:11.5px;color:var(--text-muted);margin-top:3px;">상위 계정이 하위 계정 슬롯을 열고 작업한 일수는 실제 작업한 계정에만 집계되며 상위 계정에는 중복 합산되지 않습니다.</div>
+        </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button class="btn ${settlementAccountChannel==='all'?'btn-primary':'btn-dark'}" onclick="setSettlementAccountChannel('all')">전체</button>
           <button class="btn ${settlementAccountChannel==='place'?'btn-primary':'btn-dark'}" onclick="setSettlementAccountChannel('place')">📍 플레이스</button>
@@ -1758,28 +1821,34 @@ function renderSettlement(el) {
         </div>
       </div>
       <div class="table-wrap">
-        <table style="min-width:860px;">
+        <table style="min-width:900px;">
           <thead>
             <tr>
-              <th>아이디</th><th>이름 / 업체명</th><th>권한</th>
+              <th>아이디 (계층)</th><th>이름 / 업체명</th><th>권한</th><th>상위 계정</th>
               ${settlementAccountChannel === 'all'
                 ? `<th>슬롯 수량</th><th>신규 일수</th><th>연장 일수</th><th>환불 일수</th><th>합계 총 일수</th><th>플레이스 합계</th><th>쇼핑 합계</th>`
                 : `<th>${settlementAccountChannel === 'place' ? '플레이스' : '쇼핑'} 슬롯 수량</th><th>신규 일수</th><th>연장 일수</th><th>환불 일수</th><th>합계 총 일수</th>`}
             </tr>
           </thead>
           <tbody>
-            ${userRows.map(row => `<tr>
-              <td><strong>${row.u.id}</strong></td><td>${row.u.name} / ${row.u.company}</td>
-              <td><span class="role-badge role-${row.u.role}">${roleLabel(row.u.role)}</span></td>
-              <td>${row.cnt}건</td>
-              <td style="color:var(--status-run);"><strong>${row.n}일</strong></td>
-              <td style="color:var(--status-done);"><strong>${row.e}일</strong></td>
-              <td style="color:var(--status-refund);"><strong>${row.r}일</strong></td>
-              <td><strong style="color:var(--accent);">${row.t}일</strong></td>
-              ${settlementAccountChannel === 'all'
-                ? `<td><strong style="color:var(--status-run);">${row.placeM.t}일</strong></td><td><strong style="color:var(--status-done);">${row.shoppingM.t}일</strong></td>`
-                : ''}
-            </tr>`).join('')}
+            ${userRows.map(row => {
+              const indentPx = row.depth * 22;
+              const prefix = row.depth > 0 ? `<span style="color:#94a3b8;margin-right:6px;">${'└'.padStart(1)}</span>` : '';
+              return `<tr class="${row.depth > 0 ? 'tree-row-child' : ''}" style="${row.depth === 0 ? 'background:#f8fafc;' : ''}">
+                <td style="padding-left:${12 + indentPx}px;">${prefix}<strong>${escapeAttr(row.u.id)}</strong>${row.hasChildren ? `<span class="tree-badge">하위 보유</span>` : ''}</td>
+                <td>${escapeAttr(row.u.name)} / ${escapeAttr(row.u.company)}</td>
+                <td><span class="role-badge role-${row.u.role}">${roleLabel(row.u.role)}</span></td>
+                <td style="color:var(--text-muted);">${escapeAttr(row.u.parentId || '-')}</td>
+                <td>${row.cnt}건</td>
+                <td style="color:var(--status-run);"><strong>${row.n}일</strong></td>
+                <td style="color:var(--status-done);"><strong>${row.e}일</strong></td>
+                <td style="color:var(--status-refund);"><strong>${row.r}일</strong></td>
+                <td><strong style="color:var(--accent);">${row.t}일</strong></td>
+                ${settlementAccountChannel === 'all'
+                  ? `<td><strong style="color:var(--status-run);">${row.placeM.t}일</strong></td><td><strong style="color:var(--status-done);">${row.shoppingM.t}일</strong></td>`
+                  : ''}
+              </tr>`;
+            }).join('')}
           </tbody>
         </table>
       </div>
@@ -1926,9 +1995,11 @@ function submitAdminSelfEdit() {
     });
     (state.slots || []).forEach(s => {
       if (s.userId === oldId) s.userId = newId;
+      if (s.operatorId === oldId) s.operatorId = newId;
     });
     (state.dailyLedger || []).forEach(e => {
       if (e.userId === oldId) e.userId = newId;
+      if (e.operatorId === oldId) e.operatorId = newId;
     });
     (state.notices || []).forEach(n => {
       if (n.author === oldId) n.author = newId;
