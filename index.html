@@ -1339,8 +1339,6 @@ function renderWorkspace(el, ws) {
         </thead>
         <tbody>
           ${slice.length === 0 ? `<tr><td colspan="11" style="text-align:center;padding:38px;color:var(--text-muted);">조회된 슬롯이 없습니다.</td></tr>` : slice.map(s => {
-            const prog = calcSlotProgress(s);
-            const remColor = prog.remainingDays > 0 ? 'var(--status-run)' : 'var(--status-refund)';
             const rowEditable = canEditSlotRow(s);
             const dis = rowEditable ? '' : 'disabled style="opacity:0.65;cursor:not-allowed;"';
             const lockReason = !canEditSlot(s) ? '수정불가' : (s.status === '진행' ? '진행중 수정불가 (중지 후 수정)' : '수정불가');
@@ -1399,29 +1397,6 @@ function changePageSize(ws, val) {
   saveState();
   wsFilter.page = 1;
   renderWorkspace(document.getElementById('view-container'), ws);
-}
-
-function isEmptySlotRow(s) {
-  if (!s) return false;
-  const fields = [
-    s.title, s.url, s.refNo, s.keyword, s.inflowKeyword,
-    s.singleMid, s.parentMid, s.priceCompareUrl, s.memo
-  ];
-  return fields.every(v => !String(v || '').trim());
-}
-
-function purgeOpenedEmptySlotsAuto() {
-  if (!Array.isArray(state.slots) || state.slots.length === 0) return false;
-  const emptyNos = new Set(state.slots.filter(isEmptySlotRow).map(s => Number(s.no)));
-  if (emptyNos.size === 0) return false;
-  state.slots = state.slots.filter(s => !emptyNos.has(Number(s.no)));
-  if (Array.isArray(state.dailyLedger)) {
-    state.dailyLedger = state.dailyLedger.filter(e =>
-      !(e && e.slotNo !== null && e.slotNo !== undefined && emptyNos.has(Number(e.slotNo)))
-    );
-  }
-  state.updatedAt = Date.now();
-  return true;
 }
 
 function toggleAllChecks(checked) { document.querySelectorAll('.slot-chk').forEach(cb => cb.checked = checked); }
@@ -1654,7 +1629,6 @@ function setSettlementWeekday(v) { settlementFilterWeekday = v; renderSettlement
 function buildOrderedUserTree(allowedIds) {
   const allowedSet = new Set(allowedIds);
   const usersInScope = state.users.filter(u => allowedSet.has(u.id));
-  const userById = new Map(usersInScope.map(u => [u.id, u]));
   const childrenMap = new Map();
   usersInScope.forEach(u => {
     const p = (u.parentId && allowedSet.has(u.parentId) && u.parentId !== u.id) ? u.parentId : null;
@@ -1675,7 +1649,6 @@ function buildOrderedUserTree(allowedIds) {
     });
   }
   dfs(null, 0);
-  // 고아/순환 계정 방어
   usersInScope.forEach(u => {
     if (!visited.has(u.id)) {
       visited.add(u.id);
@@ -1687,7 +1660,7 @@ function buildOrderedUserTree(allowedIds) {
 
 function renderSettlement(el) {
   const allowedIds = getVisibleUserIds();
-  const isAdmin = currentUser.role === 'admin';
+  const isTopAdmin = currentUser.role === 'admin' || currentUser.role === 'manager';
   const ledger = (state.dailyLedger || []).filter(entry => allowedIds.includes(entry.userId) || (entry.operatorId && allowedIds.includes(entry.operatorId)));
   const visibleSlots = (state.slots || []).filter(s => allowedIds.includes(s.userId));
 
@@ -1746,10 +1719,15 @@ function renderSettlement(el) {
   let wdRows = weekdaysOrder.map(w => wdMap[w]);
   if (settlementFilterWeekday) wdRows = wdRows.filter(r => r.weekday === settlementFilterWeekday);
 
-  // [핵심 수정] 계정별 정산 집계 (직접 작업 기준 + 하위 합산 롤업):
-  // 예: 1번(관리자/총판) -> 2번(하위) -> 3번(하위) 구조에서
-  // - 2번 로그인 시: 2번이 직접 작업한 일수(예: 20일), 3번(또는 본인 하위) 일수(예: 10일)만 집계
-  // - 1번 로그인 시: 1번(본인+하위 전체 합산, 예: 30일) -> 2번(직접 작업, 예: 10일) -> 3번(직접 작업, 예: 10일) 등 계층별로 표시
+  // [핵심 정산 집계 규칙]
+  // 1) 직접 작업 기준: operatorId === userId (하위 계정으로 슬롯을 열거나 작업한 기록)
+  // 2) 롤업 합산 기준: descendantIds 에 포함된 operatorId의 합산
+  //    - 현재 로그인한 사용자 본인 행(row.u.id === currentUser.id)은 본인 + 하위 전체 합산(예: 1번이 볼 때 1번 30일, 2번이 볼 때 2번 20일)
+  //    - 최고 관리자/관리자(isTopAdmin)는 모든 계정 행에서 본인+하위 합산이 아닌 "직접 작업"과 "전체 합산"을 명확히 구분하되,
+  //      요구사항:
+  //      - 2번 로그인 시: 2번(직접+하위 합산, 예: 20일), 3번(직접 작업, 예: 10일), 1번(상위 참고: 10일 등 직접 기준)
+  //      - 1번 로그인 시: 1번(1번+2번+3번 합산, 예: 30일), 2번(직접 작업, 예: 10일), 3번(직접 작업, 예: 10일)
+  //      - 최고 관리자 로그인 시: 모든 계정에 일수가 다 보이게 (직접 작업 기준 + 하위 보유 계정의 전체 일수 모두 노출)
   const calcDirectAccountMetrics = (userId, channel) => {
     const uLedger = dateFilteredLedger.filter(entry => {
       const actor = entry.operatorId || entry.userId;
@@ -1777,21 +1755,41 @@ function renderSettlement(el) {
 
   const orderedTree = buildOrderedUserTree(allowedIds);
   const userRows = orderedTree.map(({ u, depth, hasChildren }) => {
-    // 최상위(depth === 0)이면서 하위 계정을 보유한 계정(예: 1번이 볼 때의 1번, 2번이 볼 때의 2번)은 하위 포함 합산
-    const useRollup = (depth === 0 && hasChildren);
-    const calcFn = useRollup ? calcRollupAccountMetrics : calcDirectAccountMetrics;
-    const placeM = calcFn(u.id, 'place');
-    const shoppingM = calcFn(u.id, 'shopping');
-    const activeM = settlementAccountChannel === 'place' ? placeM : settlementAccountChannel === 'shopping' ? shoppingM : calcFn(u.id, 'all');
-    return { u, depth, hasChildren, isRollup: useRollup, placeM, shoppingM, ...activeM };
+    const directPlace = calcDirectAccountMetrics(u.id, 'place');
+    const directShopping = calcDirectAccountMetrics(u.id, 'shopping');
+    const directAll = calcDirectAccountMetrics(u.id, 'all');
+
+    const rollupPlace = calcRollupAccountMetrics(u.id, 'place');
+    const rollupShopping = calcRollupAccountMetrics(u.id, 'shopping');
+    const rollupAll = calcRollupAccountMetrics(u.id, 'all');
+
+    // 로그인한 계정이 해당 행의 주체(또는 최상위 관리자)일 때 롤업 합산 적용:
+    // - 1번(총판)이 볼 때: 1번 행은 1번+2번+3번 합산(30일), 2번 행은 2번 직접(10일), 3번 행은 3번 직접(10일)
+    // - 2번(하위)이 볼 때: 2번 행은 2번+3번 합산(20일), 3번 행은 3번 직접(10일), 1번 행은 1번 직접(10일)
+    // - 최고 관리자가 볼 때: 모든 계정 행에 일수 노출 (상위/하위 합산 및 직접 일수 모두 확인 가능)
+    const isCurrentUserRow = u.id === currentUser.id;
+    const useRollupForDisplay = (isCurrentUserRow && hasChildren) || (isTopAdmin && hasChildren);
+
+    const placeM = useRollupForDisplay ? rollupPlace : directPlace;
+    const shoppingM = useRollupForDisplay ? rollupShopping : directShopping;
+    const activeM = settlementAccountChannel === 'place'
+      ? placeM
+      : settlementAccountChannel === 'shopping'
+        ? shoppingM
+        : (useRollupForDisplay ? rollupAll : directAll);
+
+    return {
+      u, depth, hasChildren, isCurrentUserRow, isRollup: useRollupForDisplay,
+      directAll, rollupAll, placeM, shoppingM, ...activeM
+    };
   });
 
   el.innerHTML = `
     <div class="card-grid-4">
-      <div class="panel" style="margin:0;"><div class="kpi-label">${isAdmin ? `전체 ${channelLabel}신규 일수` : `${channelLabel}신규 일수`}</div><div class="kpi-value" style="color:var(--status-run);">${allNewDays.toLocaleString()}<span class="kpi-unit">일</span></div></div>
-      <div class="panel" style="margin:0;"><div class="kpi-label">${isAdmin ? `전체 ${channelLabel}연장 일수` : `${channelLabel}연장 일수`}</div><div class="kpi-value" style="color:var(--status-done);">${allExtDays.toLocaleString()}<span class="kpi-unit">일</span></div></div>
-      <div class="panel" style="margin:0;"><div class="kpi-label">${isAdmin ? `전체 ${channelLabel}환불 일수` : `${channelLabel}환불 일수`}</div><div class="kpi-value" style="color:var(--status-refund);">${allRefDays.toLocaleString()}<span class="kpi-unit">일</span></div></div>
-      <div class="panel" style="margin:0;"><div class="kpi-label">${isAdmin ? `전체 ${channelLabel}합계 일수` : `${channelLabel}합계 일수`}</div><div class="kpi-value" style="color:var(--accent);">${allTotal.toLocaleString()}<span class="kpi-unit">일</span></div></div>
+      <div class="panel" style="margin:0;"><div class="kpi-label">${isTopAdmin ? `전체 ${channelLabel}신규 일수` : `${channelLabel}신규 일수`}</div><div class="kpi-value" style="color:var(--status-run);">${allNewDays.toLocaleString()}<span class="kpi-unit">일</span></div></div>
+      <div class="panel" style="margin:0;"><div class="kpi-label">${isTopAdmin ? `전체 ${channelLabel}연장 일수` : `${channelLabel}연장 일수`}</div><div class="kpi-value" style="color:var(--status-done);">${allExtDays.toLocaleString()}<span class="kpi-unit">일</span></div></div>
+      <div class="panel" style="margin:0;"><div class="kpi-label">${isTopAdmin ? `전체 ${channelLabel}환불 일수` : `${channelLabel}환불 일수`}</div><div class="kpi-value" style="color:var(--status-refund);">${allRefDays.toLocaleString()}<span class="kpi-unit">일</span></div></div>
+      <div class="panel" style="margin:0;"><div class="kpi-label">${isTopAdmin ? `전체 ${channelLabel}합계 일수` : `${channelLabel}합계 일수`}</div><div class="kpi-value" style="color:var(--accent);">${allTotal.toLocaleString()}<span class="kpi-unit">일</span></div></div>
     </div>
 
     <div class="panel">
@@ -1827,8 +1825,8 @@ function renderSettlement(el) {
     <div class="panel">
       <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;">
         <div>
-          <div class="panel-title" style="margin:0;">계정별 정산 집계 (계층 트리 · 상위 합산 / 하위 개별)</div>
-          <div style="font-size:11.5px;color:var(--text-muted);margin-top:3px;">최상위 계정은 하위 계정 전체 합산 일수가 표시되며, 하위 계정은 직접 작업한 일수 기준으로 표시됩니다.</div>
+          <div class="panel-title" style="margin:0;">계정별 정산 집계 목록</div>
+          <div style="font-size:11.5px;color:var(--text-muted);margin-top:3px;">로그인한 상위 계정은 하위 포함 합산 일수가, 하위 계정은 개별 작업 일수가 표시되며 최고 관리자는 전체 계정의 일수를 모두 확인합니다.</div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button class="btn ${settlementAccountChannel==='all'?'btn-primary':'btn-dark'}" onclick="setSettlementAccountChannel('all')">전체</button>
@@ -1837,21 +1835,21 @@ function renderSettlement(el) {
         </div>
       </div>
       <div class="table-wrap">
-        <table style="min-width:900px;">
+        <table style="min-width:960px;">
           <thead>
             <tr>
               <th>아이디 (계층)</th><th>이름 / 업체명</th><th>권한</th><th>상위 계정</th>
               ${settlementAccountChannel === 'all'
-                ? `<th>슬롯 수량</th><th>신규 일수</th><th>연장 일수</th><th>환불 일수</th><th>합계 총 일수</th><th>플레이스 합계</th><th>쇼핑 합계</th>`
+                ? `<th>슬롯 수량</th><th>신규 일수</th><th>연장 일수</th><th>환불 일수</th><th>합계 총 일수</th><th>직접 작업</th><th>플레이스 합계</th><th>쇼핑 합계</th>`
                 : `<th>${settlementAccountChannel === 'place' ? '플레이스' : '쇼핑'} 슬롯 수량</th><th>신규 일수</th><th>연장 일수</th><th>환불 일수</th><th>합계 총 일수</th>`}
             </tr>
           </thead>
           <tbody>
             ${userRows.map(row => {
               const indentPx = row.depth * 22;
-              const prefix = row.depth > 0 ? `<span style="color:#94a3b8;margin-right:6px;">${'└'.padStart(1)}</span>` : '';
-              return `<tr class="${row.depth > 0 ? 'tree-row-child' : ''}" style="${row.depth === 0 ? 'background:#f8fafc;' : ''}">
-                <td style="padding-left:${12 + indentPx}px;">${prefix}<strong>${escapeAttr(row.u.id)}</strong>${row.hasChildren ? `<span class="tree-badge">하위 보유</span>` : ''}</td>
+              const prefix = row.depth > 0 ? `<span style="color:#94a3b8;margin-right:6px;">└</span>` : '';
+              return `<tr class="${row.depth > 0 ? 'tree-row-child' : ''}" style="${row.isCurrentUserRow ? 'background:#eff6ff;' : row.depth === 0 ? 'background:#f8fafc;' : ''}">
+                <td style="padding-left:${12 + indentPx}px;">${prefix}<strong>${escapeAttr(row.u.id)}</strong>${row.hasChildren ? `<span class="tree-badge">${row.isRollup ? '하위합산' : '하위보유'}</span>` : ''}</td>
                 <td>${escapeAttr(row.u.name)} / ${escapeAttr(row.u.company)}</td>
                 <td><span class="role-badge role-${row.u.role}">${roleLabel(row.u.role)}</span></td>
                 <td style="color:var(--text-muted);">${escapeAttr(row.u.parentId || '-')}</td>
@@ -1861,7 +1859,7 @@ function renderSettlement(el) {
                 <td style="color:var(--status-refund);"><strong>${row.r}일</strong></td>
                 <td><strong style="color:var(--accent);">${row.t}일</strong></td>
                 ${settlementAccountChannel === 'all'
-                  ? `<td><strong style="color:var(--status-run);">${row.placeM.t}일</strong></td><td><strong style="color:var(--status-done);">${row.shoppingM.t}일</strong></td>`
+                  ? `<td style="color:var(--text-secondary);"><strong>${row.directAll.t}일</strong></td><td><strong style="color:var(--status-run);">${row.placeM.t}일</strong></td><td><strong style="color:var(--status-done);">${row.shoppingM.t}일</strong></td>`
                   : ''}
               </tr>`;
             }).join('')}
@@ -1985,46 +1983,22 @@ function submitAdminSelfEdit() {
   const newPw = document.getElementById('as-new-pw').value.trim();
   const newPwConfirm = document.getElementById('as-new-pw-confirm').value.trim();
 
-  if (!newId) {
-    showToast('새 아이디를 입력하세요.');
-    return;
-  }
-  if (newId !== oldId && state.users.some(u => u.id === newId)) {
-    showToast('이미 사용 중인 아이디입니다.');
-    return;
-  }
-  if (newPw && newPw !== newPwConfirm) {
-    showToast('새 비밀번호 확인이 일치하지 않습니다.');
-    return;
-  }
+  if (!newId) { showToast('새 아이디를 입력하세요.'); return; }
+  if (newId !== oldId && state.users.some(u => u.id === newId)) { showToast('이미 사용 중인 아이디입니다.'); return; }
+  if (newPw && newPw !== newPwConfirm) { showToast('새 비밀번호 확인이 일치하지 않습니다.'); return; }
 
   const target = state.users.find(u => u.id === oldId);
-  if (!target) {
-    showToast('계정 정보를 찾을 수 없습니다.');
-    return;
-  }
+  if (!target) { showToast('계정 정보를 찾을 수 없습니다.'); return; }
 
   if (newId !== oldId) {
     target.id = newId;
-    state.users.forEach(u => {
-      if (u.parentId === oldId) u.parentId = newId;
-    });
-    (state.slots || []).forEach(s => {
-      if (s.userId === oldId) s.userId = newId;
-      if (s.operatorId === oldId) s.operatorId = newId;
-    });
-    (state.dailyLedger || []).forEach(e => {
-      if (e.userId === oldId) e.userId = newId;
-      if (e.operatorId === oldId) e.operatorId = newId;
-    });
-    (state.notices || []).forEach(n => {
-      if (n.author === oldId) n.author = newId;
-    });
+    state.users.forEach(u => { if (u.parentId === oldId) u.parentId = newId; });
+    (state.slots || []).forEach(s => { if (s.userId === oldId) s.userId = newId; if (s.operatorId === oldId) s.operatorId = newId; });
+    (state.dailyLedger || []).forEach(e => { if (e.userId === oldId) e.userId = newId; if (e.operatorId === oldId) e.operatorId = newId; });
+    (state.notices || []).forEach(n => { if (n.author === oldId) n.author = newId; });
     localStorage.setItem(SESSION_USER_KEY, newId);
   }
-  if (newPw) {
-    target.pw = newPw;
-  }
+  if (newPw) target.pw = newPw;
 
   currentUser = target;
   document.getElementById('sb-user-name').textContent = `${target.id} (${target.name})`;
@@ -2036,10 +2010,7 @@ function submitAdminSelfEdit() {
 
 function openAccountEditModal(userId) {
   const target = state.users.find(u => u.id === userId);
-  if (!target || !canManageAccount(target)) {
-    showToast('해당 하부 계정을 수정할 권한이 없습니다.');
-    return;
-  }
+  if (!target || !canManageAccount(target)) { showToast('해당 하부 계정을 수정할 권한이 없습니다.'); return; }
   document.getElementById('ae-id-orig').value = target.id;
   document.getElementById('ae-id').value = target.id;
   document.getElementById('ae-pw').value = '';
@@ -2061,30 +2032,19 @@ function openAccountEditModal(userId) {
   document.getElementById('account-edit-modal').classList.add('open');
 }
 
-function closeAccountEditModal() {
-  document.getElementById('account-edit-modal').classList.remove('open');
-}
+function closeAccountEditModal() { document.getElementById('account-edit-modal').classList.remove('open'); }
 
 function submitEditAccount() {
   const origId = document.getElementById('ae-id-orig').value;
   const target = state.users.find(u => u.id === origId);
-  if (!target || !canManageAccount(target)) {
-    showToast('해당 하부 계정을 수정할 권한이 없습니다.');
-    return;
-  }
+  if (!target || !canManageAccount(target)) { showToast('해당 하부 계정을 수정할 권한이 없습니다.'); return; }
   const newPw = document.getElementById('ae-pw').value.trim();
   const newName = document.getElementById('ae-name').value.trim();
   const newCompany = document.getElementById('ae-company').value.trim();
   const newRole = document.getElementById('ae-role').value;
   if (!newName) { showToast('이름을 입력하세요.'); return; }
-  if (currentUser.role === 'agency' && newRole !== 'agency' && newRole !== 'user') {
-    showToast('대행사 권한은 대행사 또는 직광고주 권한만 지정할 수 있습니다.');
-    return;
-  }
-  if (currentUser.role === 'distributor' && (newRole === 'distributor' || newRole === 'admin' || newRole === 'manager')) {
-    showToast('총판 권한은 대행사 또는 직광고주 권한만 지정할 수 있습니다.');
-    return;
-  }
+  if (currentUser.role === 'agency' && newRole !== 'agency' && newRole !== 'user') { showToast('대행사 권한은 대행사 또는 직광고주 권한만 지정할 수 있습니다.'); return; }
+  if (currentUser.role === 'distributor' && (newRole === 'distributor' || newRole === 'admin' || newRole === 'manager')) { showToast('총판 권한은 대행사 또는 직광고주 권한만 지정할 수 있습니다.'); return; }
   if (newPw) target.pw = newPw;
   target.name = newName;
   target.company = newCompany || newName;
@@ -2097,19 +2057,13 @@ function submitEditAccount() {
 
 function deleteSubAccount(userId) {
   const target = state.users.find(u => u.id === userId);
-  if (!target || !canDeleteAccount(target)) {
-    showToast('해당 하부 계정을 삭제할 권한이 없습니다.');
-    return;
-  }
+  if (!target || !canDeleteAccount(target)) { showToast('해당 하부 계정을 삭제할 권한이 없습니다.'); return; }
   const hasChildren = state.users.some(u => u.parentId === userId);
   const confirmMsg = hasChildren
     ? `계정(${userId})을 삭제하시겠습니까?\n하위 계정의 상위 계정 정보는 현재 계정(${currentUser.id})으로 이관됩니다.`
     : `계정(${userId})을 정말 삭제하시겠습니까?`;
   if (!confirm(confirmMsg)) return;
-
-  state.users.forEach(u => {
-    if (u.parentId === userId) u.parentId = currentUser.id;
-  });
+  state.users.forEach(u => { if (u.parentId === userId) u.parentId = currentUser.id; });
   state.users = state.users.filter(u => u.id !== userId);
   saveState();
   renderAccounts(document.getElementById('view-container'));
@@ -2120,10 +2074,7 @@ function openAccountModal(mode = 'sub') {
   const roleKey = String((currentUser && currentUser.role) || '').trim().toLowerCase();
   if (roleKey === 'user') { showToast('직광고주 계정은 계정을 생성할 수 없습니다.'); return; }
   const isTopAdmin = roleKey === 'admin' || roleKey === 'manager';
-  if (mode === 'distributor' && !isTopAdmin) {
-    showToast('총판 권한 계정은 관리자 또는 최고 관리자만 생성할 수 있습니다.');
-    return;
-  }
+  if (mode === 'distributor' && !isTopAdmin) { showToast('총판 권한 계정은 관리자 또는 최고 관리자만 생성할 수 있습니다.'); return; }
   let roleHtml = '';
   if (mode === 'distributor' && isTopAdmin) {
     roleHtml = `<option value="distributor">총판</option>`;
@@ -2148,20 +2099,12 @@ function submitNewAccount() {
   if (!id || !pw || !name) { showToast('필수 값을 입력하세요.'); return; }
   if (currentUser.role === 'user') { showToast('직광고주 계정은 계정을 생성할 수 없습니다.'); return; }
   const isTopAdmin = currentUser.role === 'admin' || currentUser.role === 'manager';
-  if (role === 'distributor' && !isTopAdmin) {
-    showToast('총판 권한 계정은 관리자 또는 최고 관리자만 생성할 수 있습니다.');
-    return;
-  }
-  if ((currentUser.role === 'distributor' || currentUser.role === 'agency') && role !== 'agency' && role !== 'user') {
-    showToast('대행사 또는 직광고주 권한 계정만 생성할 수 있습니다.');
-    return;
-  }
+  if (role === 'distributor' && !isTopAdmin) { showToast('총판 권한 계정은 관리자 또는 최고 관리자만 생성할 수 있습니다.'); return; }
+  if ((currentUser.role === 'distributor' || currentUser.role === 'agency') && role !== 'agency' && role !== 'user') { showToast('대행사 또는 직광고주 권한 계정만 생성할 수 있습니다.'); return; }
   if (state.users.some(u => u.id === id)) { showToast('이미 존재하는 아이디입니다.'); return; }
   state.users.push({ id, pw, name, company: company || name, role, parentId: currentUser.id });
   state.slots = (state.slots || []).filter(s => s.userId !== id);
-  if (Array.isArray(state.dailyLedger)) {
-    state.dailyLedger = state.dailyLedger.filter(e => e.userId !== id);
-  }
+  if (Array.isArray(state.dailyLedger)) { state.dailyLedger = state.dailyLedger.filter(e => e.userId !== id); }
   saveState();
   closeAccountModal();
   renderAccounts(document.getElementById('view-container'));
@@ -2231,10 +2174,7 @@ function startEditNotice(id) {
   editingNoticeId = Number(id);
   renderNotices(document.getElementById('view-container'));
 }
-function cancelEditNotice() {
-  editingNoticeId = null;
-  renderNotices(document.getElementById('view-container'));
-}
+function cancelEditNotice() { editingNoticeId = null; renderNotices(document.getElementById('view-container')); }
 function saveEditedNotice(id) {
   if (!canManageNotices()) { showToast('최고 관리자 또는 관리자 계정만 공지사항을 수정할 수 있습니다.'); return; }
   const title = document.getElementById('nt-title').value.trim();
@@ -2242,9 +2182,7 @@ function saveEditedNotice(id) {
   if (!title || !content) { showToast('제목과 내용을 모두 입력하세요.'); return; }
   const target = (state.notices || []).find(n => Number(n.id) === Number(id));
   if (!target) return;
-  target.title = title;
-  target.content = content;
-  target.date = getTodayISO();
+  target.title = title; target.content = content; target.date = getTodayISO();
   editingNoticeId = null;
   saveState();
   renderNotices(document.getElementById('view-container'));
@@ -2325,7 +2263,6 @@ function hideNoticePopupFor24h() {
     } catch (err) {}
   }
 
-  // 기존 생성된 모든 슬롯 및 정산 원장 1회 일괄 초기화 (계정/공지사항은 유지)
   if (localStorage.getItem(CLEAR_SLOTS_ONCE_KEY) !== 'done') {
     state.slots = [];
     state.dailyLedger = [];
