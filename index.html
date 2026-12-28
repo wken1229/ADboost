@@ -1828,8 +1828,8 @@ function renderSettlement(el) {
             <tr>
               <th>아이디 (계층)</th><th>이름 / 업체명</th><th>권한</th><th>상위 계정</th>
               ${settlementAccountChannel === 'all'
-                ? `<th>슬롯 수량</th><th>신규 일수</th><th>연장 일수</th><th>환불 일수</th><th>합계 총 일수</th><th>직접 작업</th><th>플레이스 합계</th><th>쇼핑 합계</th>`
-                : `<th>${settlementAccountChannel === 'place' ? '플레이스' : '쇼핑'} 슬롯 수량</th><th>신규 일수</th><th>연장 일수</th><th>환불 일수</th><th>합계 총 일수</th>`}
+                ? `<th>신규 일수</th><th>연장 일수</th><th>환불 일수</th><th>합계 총 일수</th><th>직접 작업</th><th>플레이스 합계</th><th>쇼핑 합계</th>`
+                : `<th>신규 일수</th><th>연장 일수</th><th>환불 일수</th><th>합계 총 일수</th>`}
             </tr>
           </thead>
           <tbody>
@@ -1841,7 +1841,6 @@ function renderSettlement(el) {
                 <td>${escapeAttr(row.u.name)} / ${escapeAttr(row.u.company)}</td>
                 <td><span class="role-badge role-${row.u.role}">${roleLabel(row.u.role)}</span></td>
                 <td style="color:var(--text-muted);">${escapeAttr(row.u.parentId || '-')}</td>
-                <td>${row.cnt}건</td>
                 <td style="color:var(--status-run);"><strong>${row.n}일</strong></td>
                 <td style="color:var(--status-done);"><strong>${row.e}일</strong></td>
                 <td style="color:var(--status-refund);"><strong>${row.r}일</strong></td>
