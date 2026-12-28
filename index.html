@@ -1746,10 +1746,10 @@ function renderSettlement(el) {
   let wdRows = weekdaysOrder.map(w => wdMap[w]);
   if (settlementFilterWeekday) wdRows = wdRows.filter(r => r.weekday === settlementFilterWeekday);
 
-  // [핵심 수정] 계정별 정산 집계:
-  // 각 계정이 "직접 작업한(operatorId || userId === acctId)" 일수만 집계하여
+  // [핵심 수정] 계정별 정산 집계 (직접 작업 기준 + 하위 합산 롤업):
   // 예: 1번(관리자/총판) -> 2번(하위) -> 3번(하위) 구조에서
-  // 2번이 3번에 슬롯을 열고 작업한 일수는 2번 계정에 잡히고, 1번 계정에는 2번이 작업한 일수가 이중 합산되지 않음.
+  // - 2번 로그인 시: 2번이 직접 작업한 일수(예: 20일), 3번(또는 본인 하위) 일수(예: 10일)만 집계
+  // - 1번 로그인 시: 1번(본인+하위 전체 합산, 예: 30일) -> 2번(직접 작업, 예: 10일) -> 3번(직접 작업, 예: 10일) 등 계층별로 표시
   const calcDirectAccountMetrics = (userId, channel) => {
     const uLedger = dateFilteredLedger.filter(entry => {
       const actor = entry.operatorId || entry.userId;
@@ -1762,12 +1762,28 @@ function renderSettlement(el) {
     return { cnt: nCnt, n, e, r, t: Math.max(0, n + e - r) };
   };
 
+  const calcRollupAccountMetrics = (rootUserId, channel) => {
+    const descSet = new Set(getDescendantUserIds(rootUserId));
+    const uLedger = dateFilteredLedger.filter(entry => {
+      const actor = entry.operatorId || entry.userId;
+      return descSet.has(actor) && (channel === 'all' || inferEntryWs(entry) === channel);
+    });
+    const n = uLedger.filter(x => x.type === '신규').reduce((a, b) => a + (Number(b.days) || 0), 0);
+    const nCnt = uLedger.filter(x => x.type === '신규').reduce((a, b) => a + (Number(b.count) || 0), 0);
+    const e = uLedger.filter(x => x.type === '연장').reduce((a, b) => a + (Number(b.days) || 0), 0);
+    const r = uLedger.filter(x => x.type === '환불').reduce((a, b) => a + (Number(b.days) || 0), 0);
+    return { cnt: nCnt, n, e, r, t: Math.max(0, n + e - r) };
+  };
+
   const orderedTree = buildOrderedUserTree(allowedIds);
   const userRows = orderedTree.map(({ u, depth, hasChildren }) => {
-    const placeM = calcDirectAccountMetrics(u.id, 'place');
-    const shoppingM = calcDirectAccountMetrics(u.id, 'shopping');
-    const activeM = settlementAccountChannel === 'place' ? placeM : settlementAccountChannel === 'shopping' ? shoppingM : calcDirectAccountMetrics(u.id, 'all');
-    return { u, depth, hasChildren, placeM, shoppingM, ...activeM };
+    // 최상위(depth === 0)이면서 하위 계정을 보유한 계정(예: 1번이 볼 때의 1번, 2번이 볼 때의 2번)은 하위 포함 합산
+    const useRollup = (depth === 0 && hasChildren);
+    const calcFn = useRollup ? calcRollupAccountMetrics : calcDirectAccountMetrics;
+    const placeM = calcFn(u.id, 'place');
+    const shoppingM = calcFn(u.id, 'shopping');
+    const activeM = settlementAccountChannel === 'place' ? placeM : settlementAccountChannel === 'shopping' ? shoppingM : calcFn(u.id, 'all');
+    return { u, depth, hasChildren, isRollup: useRollup, placeM, shoppingM, ...activeM };
   });
 
   el.innerHTML = `
@@ -1811,8 +1827,8 @@ function renderSettlement(el) {
     <div class="panel">
       <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;">
         <div>
-          <div class="panel-title" style="margin:0;">계정별 정산 집계 (계층 트리 · 직접 작업 기준)</div>
-          <div style="font-size:11.5px;color:var(--text-muted);margin-top:3px;">상위 계정이 하위 계정 슬롯을 열고 작업한 일수는 실제 작업한 계정에만 집계되며 상위 계정에는 중복 합산되지 않습니다.</div>
+          <div class="panel-title" style="margin:0;">계정별 정산 집계 (계층 트리 · 상위 합산 / 하위 개별)</div>
+          <div style="font-size:11.5px;color:var(--text-muted);margin-top:3px;">최상위 계정은 하위 계정 전체 합산 일수가 표시되며, 하위 계정은 직접 작업한 일수 기준으로 표시됩니다.</div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button class="btn ${settlementAccountChannel==='all'?'btn-primary':'btn-dark'}" onclick="setSettlementAccountChannel('all')">전체</button>
