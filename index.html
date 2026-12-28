@@ -1756,7 +1756,7 @@ function renderSettlement(el) {
     const rollupAll = calcRollupAccountMetrics(u.id, 'all');
 
     const isCurrentUserRow = u.id === currentUser.id;
-    const useRollupForDisplay = (isCurrentUserRow && hasChildren) || (isTopAdmin && hasChildren);
+    const useRollupForDisplay = hasChildren && (isCurrentUserRow || isTopAdmin || currentUser.role === 'distributor' || u.role === 'distributor');
 
     const placeM = useRollupForDisplay ? rollupPlace : directPlace;
     const shoppingM = useRollupForDisplay ? rollupShopping : directShopping;
@@ -1813,8 +1813,7 @@ function renderSettlement(el) {
     <div class="panel">
       <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;">
         <div>
-          <div class="panel-title" style="margin:0;">계정별 정산 집계 목록</div>
-          <div style="font-size:11.5px;color:var(--text-muted);margin-top:3px;">로그인한 상위 계정은 하위 포함 합산 일수가, 하위 계정은 자기 슬롯 일수가 표시되며 최고 관리자는 전체 계정의 일수를 모두 확인합니다.</div>
+          <div class="panel-title" style="margin:0;">계정별 정산 집계</div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button class="btn ${settlementAccountChannel==='all'?'btn-primary':'btn-dark'}" onclick="setSettlementAccountChannel('all')">전체</button>
