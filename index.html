@@ -1720,18 +1720,11 @@ function renderSettlement(el) {
   if (settlementFilterWeekday) wdRows = wdRows.filter(r => r.weekday === settlementFilterWeekday);
 
   // [핵심 정산 집계 규칙]
-  // 1) 직접 작업 기준: operatorId === userId (하위 계정으로 슬롯을 열거나 작업한 기록)
-  // 2) 롤업 합산 기준: descendantIds 에 포함된 operatorId의 합산
-  //    - 현재 로그인한 사용자 본인 행(row.u.id === currentUser.id)은 본인 + 하위 전체 합산(예: 1번이 볼 때 1번 30일, 2번이 볼 때 2번 20일)
-  //    - 최고 관리자/관리자(isTopAdmin)는 모든 계정 행에서 본인+하위 합산이 아닌 "직접 작업"과 "전체 합산"을 명확히 구분하되,
-  //      요구사항:
-  //      - 2번 로그인 시: 2번(직접+하위 합산, 예: 20일), 3번(직접 작업, 예: 10일), 1번(상위 참고: 10일 등 직접 기준)
-  //      - 1번 로그인 시: 1번(1번+2번+3번 합산, 예: 30일), 2번(직접 작업, 예: 10일), 3번(직접 작업, 예: 10일)
-  //      - 최고 관리자 로그인 시: 모든 계정에 일수가 다 보이게 (직접 작업 기준 + 하위 보유 계정의 전체 일수 모두 노출)
+  // 상위 계정이 슬롯추가를 눌러 하위 계정(userId)으로 작업했을 때도
+  // 해당 하위 계정(entry.userId)이 자기 슬롯 연 일수만큼 정산 집계에 노출되도록 userId 기준으로 집계합니다.
   const calcDirectAccountMetrics = (userId, channel) => {
     const uLedger = dateFilteredLedger.filter(entry => {
-      const actor = entry.operatorId || entry.userId;
-      return actor === userId && (channel === 'all' || inferEntryWs(entry) === channel);
+      return entry.userId === userId && (channel === 'all' || inferEntryWs(entry) === channel);
     });
     const n = uLedger.filter(x => x.type === '신규').reduce((a, b) => a + (Number(b.days) || 0), 0);
     const nCnt = uLedger.filter(x => x.type === '신규').reduce((a, b) => a + (Number(b.count) || 0), 0);
@@ -1743,8 +1736,7 @@ function renderSettlement(el) {
   const calcRollupAccountMetrics = (rootUserId, channel) => {
     const descSet = new Set(getDescendantUserIds(rootUserId));
     const uLedger = dateFilteredLedger.filter(entry => {
-      const actor = entry.operatorId || entry.userId;
-      return descSet.has(actor) && (channel === 'all' || inferEntryWs(entry) === channel);
+      return descSet.has(entry.userId) && (channel === 'all' || inferEntryWs(entry) === channel);
     });
     const n = uLedger.filter(x => x.type === '신규').reduce((a, b) => a + (Number(b.days) || 0), 0);
     const nCnt = uLedger.filter(x => x.type === '신규').reduce((a, b) => a + (Number(b.count) || 0), 0);
@@ -1763,10 +1755,6 @@ function renderSettlement(el) {
     const rollupShopping = calcRollupAccountMetrics(u.id, 'shopping');
     const rollupAll = calcRollupAccountMetrics(u.id, 'all');
 
-    // 로그인한 계정이 해당 행의 주체(또는 최상위 관리자)일 때 롤업 합산 적용:
-    // - 1번(총판)이 볼 때: 1번 행은 1번+2번+3번 합산(30일), 2번 행은 2번 직접(10일), 3번 행은 3번 직접(10일)
-    // - 2번(하위)이 볼 때: 2번 행은 2번+3번 합산(20일), 3번 행은 3번 직접(10일), 1번 행은 1번 직접(10일)
-    // - 최고 관리자가 볼 때: 모든 계정 행에 일수 노출 (상위/하위 합산 및 직접 일수 모두 확인 가능)
     const isCurrentUserRow = u.id === currentUser.id;
     const useRollupForDisplay = (isCurrentUserRow && hasChildren) || (isTopAdmin && hasChildren);
 
@@ -1826,7 +1814,7 @@ function renderSettlement(el) {
       <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;">
         <div>
           <div class="panel-title" style="margin:0;">계정별 정산 집계 목록</div>
-          <div style="font-size:11.5px;color:var(--text-muted);margin-top:3px;">로그인한 상위 계정은 하위 포함 합산 일수가, 하위 계정은 개별 작업 일수가 표시되며 최고 관리자는 전체 계정의 일수를 모두 확인합니다.</div>
+          <div style="font-size:11.5px;color:var(--text-muted);margin-top:3px;">로그인한 상위 계정은 하위 포함 합산 일수가, 하위 계정은 자기 슬롯 일수가 표시되며 최고 관리자는 전체 계정의 일수를 모두 확인합니다.</div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button class="btn ${settlementAccountChannel==='all'?'btn-primary':'btn-dark'}" onclick="setSettlementAccountChannel('all')">전체</button>
