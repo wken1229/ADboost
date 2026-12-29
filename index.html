@@ -534,7 +534,7 @@
           <strong id="topbar-title">대시보드</strong>
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <span id="sync-badge" style="padding:3px 9px;border-radius:99px;font-size:11px;font-weight:700;background:#e2e8f0;color:#334155;">자동 동기화 대기중</span>
+          <span id="sync-badge" style="display:none;padding:3px 9px;border-radius:99px;font-size:11px;font-weight:700;background:#e2e8f0;color:#334155;">자동 동기화 대기중</span>
           <div style="font-size:12px;color:var(--text-muted);margin-left:4px;" id="topbar-date"></div>
         </div>
       </header>
@@ -918,6 +918,11 @@ function isUserTypingInTable() {
 function updateSyncBadge(text, mode = 'neutral') {
   const b = document.getElementById('sync-badge');
   if (!b) return;
+  if (!isAdminOrMaster()) {
+    b.style.display = 'none';
+    return;
+  }
+  b.style.display = 'inline-flex';
   b.textContent = text;
   b.style.background = mode === 'ok' ? '#dcfce7' : mode === 'warn' ? '#fee2e2' : '#e2e8f0';
   b.style.color = mode === 'ok' ? '#166534' : mode === 'warn' ? '#991b1b' : '#334155';
@@ -1187,6 +1192,8 @@ function enterApp(user, initialView) {
   document.getElementById('sb-user-name').textContent = `${user.id} (${user.name})`;
   document.getElementById('sb-user-role').textContent = roleLabel(user.role);
   document.getElementById('topbar-date').textContent = `기본 시작일(익일): ${getTomorrowISO()}`;
+  const sbBadge = document.getElementById('sync-badge');
+  if (sbBadge) sbBadge.style.display = isAdminOrMaster() ? 'inline-flex' : 'none';
   const validViews = ['place', 'shopping', 'settlement', 'accounts', 'notices'];
   switchView(validViews.includes(initialView) ? initialView : 'place');
   setTimeout(maybeShowNoticePopup, 120);
@@ -1200,6 +1207,8 @@ function restoreSession() {
 }
 function logout() {
   currentUser = null;
+  const sbBadge = document.getElementById('sync-badge');
+  if (sbBadge) sbBadge.style.display = 'none';
   localStorage.removeItem(SESSION_USER_KEY);
   localStorage.removeItem(SESSION_VIEW_KEY);
   localStorage.removeItem(NOTICE_POPUP_SESSION_CLOSED_KEY);
@@ -1780,7 +1789,7 @@ function renderSettlement(el) {
               const indentPx = row.depth * 22;
               const prefix = row.depth > 0 ? `<span style="color:#94a3b8;margin-right:6px;">└</span>` : '';
               return `<tr class="${row.depth > 0 ? 'tree-row-child' : ''}" style="${row.isCurrentUserRow ? 'background:#eff6ff;' : row.depth === 0 ? 'background:#f8fafc;' : ''}">
-                <td style="padding-left:${12 + indentPx}px;">${prefix}<strong>${escapeAttr(row.u.id)}</strong>${row.hasChildren ? `<span class="tree-badge">${row.isRollup ? '하위합산' : '하위보유'}</span>` : ''}</td>
+                <td style="padding-left:${12 + indentPx}px;">${prefix}<strong>${escapeAttr(row.u.id)}</strong></td>
                 <td>${escapeAttr(row.u.name)} / ${escapeAttr(row.u.company)}</td>
                 <td><span class="role-badge role-${row.u.role}">${roleLabel(row.u.role)}</span></td>
                 <td style="color:var(--text-muted);">${escapeAttr(row.u.parentId || '-')}</td>
@@ -1856,7 +1865,7 @@ function renderAccounts(el) {
             return `<tr class="${row.depth > 0 ? 'tree-row-child' : ''}" style="${row.depth === 0 ? 'background:#f8fafc;' : ''}">
               <td style="padding-left:${12 + indentPx}px;">
                 ${prefix}<strong>${escapeAttr(u.id)}</strong>
-                ${row.depth === 0 ? `<span class="tree-badge">상위</span>` : `<span class="tree-count-badge">${row.depth}단계 하위</span>`}
+                ${row.depth === 0 ? `<span class="tree-badge">상위</span>` : ''}
               </td>
               <td>${escapeAttr(u.name)}</td>
               <td>${escapeAttr(u.company)}</td>
