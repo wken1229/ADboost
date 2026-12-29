@@ -822,7 +822,6 @@ function escapeAttr(val) {
 const STORAGE_KEY = 'boost_platform_v8_reset';
 const LEGACY_KEYS = ['boost_platform_v7_clean', 'boost_platform_v6'];
 const BACKUP_KEY = 'boost_platform_backup_safe';
-const CLEAR_SLOTS_ONCE_KEY = 'adboost_clear_slots_once_v2';
 
 const defaultState = {
   updatedAt: Date.now(),
@@ -1014,9 +1013,10 @@ async function pullFromCloud() {
     if (!remote) return;
     const normalizedRemote = normalizeState(remote);
     const hasLocalPending = Boolean(AUTO_SYNC.saveTimer) || AUTO_SYNC.hasDirtyLocal;
+    const localNewer = (state.updatedAt || 0) > (normalizedRemote.updatedAt || 0);
 
     let nextState = normalizedRemote;
-    if (hasLocalPending) {
+    if (hasLocalPending || localNewer) {
       nextState = mergeStatesBidirectional(normalizedRemote, state);
     }
     const nextHash = computeStateHash(nextState);
@@ -2228,15 +2228,25 @@ function hideNoticePopupFor24h() {
       const rows = await res.json();
       const remote = rows && rows[0] ? rows[0].payload : null;
       if (remote) {
-        state = normalizeState(remote);
+        const normalizedRemote = normalizeState(remote);
+        const localNewer = (state.updatedAt || 0) > (normalizedRemote.updatedAt || 0);
+        if (localNewer) {
+          state = mergeStatesBidirectional(normalizedRemote, state);
+          AUTO_SYNC.hasDirtyLocal = true;
+        } else {
+          state = normalizedRemote;
+          AUTO_SYNC.hasDirtyLocal = false;
+        }
         window.slots = state.slots;
         AUTO_SYNC.lastHash = computeStateHash(state);
-        AUTO_SYNC.hasDirtyLocal = false;
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         localStorage.setItem(BACKUP_KEY, JSON.stringify(state));
         idbSaveState(state);
       }
       AUTO_SYNC.hydratedFromCloud = true;
+      if (AUTO_SYNC.hasDirtyLocal) {
+        await pushToCloud();
+      }
     }
   } catch (e) {
     try {
@@ -2249,20 +2259,7 @@ function hideNoticePopupFor24h() {
     } catch (err) {}
   }
 
-  if (localStorage.getItem(CLEAR_SLOTS_ONCE_KEY) !== 'done') {
-    state.slots = [];
-    state.dailyLedger = [];
-    state.nextNo = 1;
-    state.updatedAt = Date.now();
-    window.slots = [];
-    localStorage.setItem(CLEAR_SLOTS_ONCE_KEY, 'done');
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    localStorage.setItem(BACKUP_KEY, JSON.stringify(state));
-    idbSaveState(state);
-    if (AUTO_SYNC.hydratedFromCloud) {
-      await pushToCloud();
-    }
-  }
+  // [수정됨] 기존 1회성 슬롯 전체 초기화 로직 제거 (재방문/새 브라우저 접속 시 클라우드 데이터 덮어쓰기 방지)
 
   if (currentUser) {
     const refreshedUser = state.users.find(u => u.id === currentUser.id);
