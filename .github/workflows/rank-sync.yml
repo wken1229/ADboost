@@ -1,0 +1,19 @@
+name: Daily Place Rank Sync
+
+on:
+  schedule:
+    - cron: '0 4 * * *' # 매일 KST 13:00 (UTC 04:00)
+  workflow_dispatch:
+
+jobs:
+  update-ranks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: node scripts/update_ranks.mjs
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
