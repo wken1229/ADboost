@@ -1191,7 +1191,16 @@ function roleLabel(role) {
   return role === 'admin' ? '최고 관리자' : role === 'manager' ? '관리자' : role === 'distributor' ? '총판' : role === 'agency' ? '대행사' : '직광고주';
 }
 
-// ==================== AUTH ====================
+// ==================== AUTH (창 닫으면 무조건 재로그인: sessionStorage 사용) ====================
+const SESSION_USER_KEY = 'adboost_session_user';
+const SESSION_VIEW_KEY = 'adboost_session_view';
+
+// 기존 브라우저에 남아 있던 자동 로그인(localStorage) 흔적 제거
+try {
+  localStorage.removeItem(SESSION_USER_KEY);
+  localStorage.removeItem(SESSION_VIEW_KEY);
+} catch (e) {}
+
 document.getElementById('login-form').addEventListener('submit', async e => {
   e.preventDefault();
   const id = document.getElementById('login-id').value.trim();
@@ -1205,16 +1214,13 @@ document.getElementById('login-form').addEventListener('submit', async e => {
     document.getElementById('login-error').textContent = '아이디 또는 비밀번호가 일치하지 않습니다.';
     return;
   }
-  localStorage.removeItem(NOTICE_POPUP_SESSION_CLOSED_KEY);
+  sessionStorage.removeItem(NOTICE_POPUP_SESSION_CLOSED_KEY);
   enterApp(found, 'place');
 });
 
-const SESSION_USER_KEY = 'adboost_session_user';
-const SESSION_VIEW_KEY = 'adboost_session_view';
-
 function enterApp(user, initialView) {
   currentUser = user;
-  localStorage.setItem(SESSION_USER_KEY, user.id);
+  sessionStorage.setItem(SESSION_USER_KEY, user.id);
   wsFilter = { status: '', query: '', page: 1 };
   document.getElementById('login-screen').style.display = 'none';
   document.getElementById('app').style.display = 'block';
@@ -1228,19 +1234,21 @@ function enterApp(user, initialView) {
   setTimeout(maybeShowNoticePopup, 120);
 }
 function restoreSession() {
-  const savedId = localStorage.getItem(SESSION_USER_KEY);
+  const savedId = sessionStorage.getItem(SESSION_USER_KEY);
   if (!savedId) return;
   const found = state.users.find(u => u.id === savedId);
   if (!found) return;
-  enterApp(found, localStorage.getItem(SESSION_VIEW_KEY) || 'place');
+  enterApp(found, sessionStorage.getItem(SESSION_VIEW_KEY) || 'place');
 }
 function logout() {
   currentUser = null;
   const sbBadge = document.getElementById('sync-badge');
   if (sbBadge) sbBadge.style.display = 'none';
+  sessionStorage.removeItem(SESSION_USER_KEY);
+  sessionStorage.removeItem(SESSION_VIEW_KEY);
+  sessionStorage.removeItem(NOTICE_POPUP_SESSION_CLOSED_KEY);
   localStorage.removeItem(SESSION_USER_KEY);
   localStorage.removeItem(SESSION_VIEW_KEY);
-  localStorage.removeItem(NOTICE_POPUP_SESSION_CLOSED_KEY);
   document.getElementById('app').style.display = 'none';
   document.getElementById('login-screen').style.display = 'flex';
 }
@@ -1254,7 +1262,7 @@ document.querySelectorAll('.nav-item').forEach(el => {
 
 function switchView(view) {
   currentView = view;
-  if (currentUser) localStorage.setItem(SESSION_VIEW_KEY, view);
+  if (currentUser) sessionStorage.setItem(SESSION_VIEW_KEY, view);
   document.querySelectorAll('.nav-item').forEach(el => el.classList.toggle('active', el.dataset.view === view));
   const titles = {
     place: ['플레이스', '일반키워드'],
@@ -2076,7 +2084,7 @@ function submitAdminSelfEdit() {
     (state.slots || []).forEach(s => { if (s.userId === oldId) s.userId = newId; if (s.operatorId === oldId) s.operatorId = newId; });
     (state.dailyLedger || []).forEach(e => { if (e.userId === oldId) e.userId = newId; if (e.operatorId === oldId) e.operatorId = newId; });
     (state.notices || []).forEach(n => { if (n.author === oldId) n.author = newId; });
-    localStorage.setItem(SESSION_USER_KEY, newId);
+    sessionStorage.setItem(SESSION_USER_KEY, newId);
   }
   if (newPw) target.pw = newPw;
 
@@ -2266,7 +2274,7 @@ function maybeShowNoticePopup() {
   const notices = Array.isArray(state.notices) ? state.notices : [];
   if (notices.length === 0) return;
   if (Date.now() < Number(localStorage.getItem(NOTICE_POPUP_HIDE_KEY) || 0)) return;
-  if (localStorage.getItem(NOTICE_POPUP_SESSION_CLOSED_KEY) === '1') return;
+  if (sessionStorage.getItem(NOTICE_POPUP_SESSION_CLOSED_KEY) === '1') return;
   const latest = notices[0];
   document.getElementById('np-title').textContent = latest.title || '공지사항';
   document.getElementById('np-date').textContent = latest.date || '';
@@ -2274,7 +2282,7 @@ function maybeShowNoticePopup() {
   document.getElementById('notice-popup-backdrop').classList.add('open');
 }
 function closeNoticePopup() {
-  localStorage.setItem(NOTICE_POPUP_SESSION_CLOSED_KEY, '1');
+  sessionStorage.setItem(NOTICE_POPUP_SESSION_CLOSED_KEY, '1');
   document.getElementById('notice-popup-backdrop').classList.remove('open');
 }
 function hideNoticePopupFor24h() {
