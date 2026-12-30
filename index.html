@@ -915,7 +915,7 @@ function loadState() {
 const AUTO_SYNC = {
   enabled: true,
   url: 'https://naudhulimgqxphegukau.supabase.co',
-  anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5hdWRodWxpbWdxeHBoZWd1a2F1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5MTY5NTksImV4cCI6MjExMzQ5Mjk1OX0.MFWLPEBZFR3mVxuREMQcN5uJHMo1an6_i6LzC78_TBU',
+  anonKey: 'sb_publishable_KyViwsQWvsGDs1KmvLOKZQ_gu33uQvB',
   roomKey: 'adboost_shared_state_v1',
   intervalMs: 1500,
   saveDebounceMs: 80,
@@ -930,13 +930,18 @@ const AUTO_SYNC = {
 window.SYNC_CONFIG = { url: AUTO_SYNC.url, key: AUTO_SYNC.anonKey };
 
 function getSyncHeaders(extra = {}) {
-  return {
-    'apikey': AUTO_SYNC.anonKey,
-    'Authorization': `Bearer ${AUTO_SYNC.anonKey}`,
+  const key = AUTO_SYNC.anonKey || '';
+  const headers = {
+    'apikey': key,
     'Content-Type': 'application/json',
     ...extra
   };
+  if (String(key).startsWith('eyJ')) {
+    headers['Authorization'] = `Bearer ${key}`;
+  }
+  return headers;
 }
+
 function computeStateHash(obj) {
   try { return JSON.stringify(obj); } catch (e) { return ''; }
 }
