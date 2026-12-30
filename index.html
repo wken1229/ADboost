@@ -1195,7 +1195,6 @@ function roleLabel(role) {
 const SESSION_USER_KEY = 'adboost_session_user';
 const SESSION_VIEW_KEY = 'adboost_session_view';
 
-// 기존 브라우저에 남아 있던 자동 로그인(localStorage) 흔적 제거
 try {
   localStorage.removeItem(SESSION_USER_KEY);
   localStorage.removeItem(SESSION_VIEW_KEY);
@@ -1546,9 +1545,7 @@ function openSlotModal(ws) {
   const isPlace = ws === 'place';
   document.getElementById('sm-eyebrow').textContent = isPlace ? '플레이스 · 일반키워드' : '쇼핑 · 상품키워드';
   document.getElementById('sm-title').textContent = isPlace ? '일반키워드 빈 슬롯 추가' : '상품키워드 빈 슬롯 추가';
-  document.getElementById('sm-method').innerHTML = isPlace
-    ? `<option value="트래픽">트래픽</option><option value="길찾기">길찾기</option>`
-    : `<option value="유입플">유입플</option><option value="리워드">리워드</option><option value="복합플">복합플</option>`;
+  document.getElementById('sm-method').innerHTML = `<option value="리워드">리워드</option><option value="프로그램">프로그램</option>`;
   const allowedIds = getVisibleUserIds();
   document.getElementById('sm-user').innerHTML = state.users
     .filter(u => allowedIds.includes(u.id))
@@ -1692,7 +1689,6 @@ function downloadExcelTemplate() {
   showToast('업로드 양식 다운로드 완료');
 }
 
-
 function parseCsvLine(line) {
   const result = [];
   let cur = '', inQuotes = false;
@@ -1731,7 +1727,7 @@ function submitExcelUploadModal() {
       const cols = parseCsvLine(lines[i]);
       if (cols.every(c => !c)) continue;
       const newNo = state.nextNo++;
-      let startDate = tomorrow, endDate = addDaysISO(tomorrow, 9), method = ws === 'shopping' ? '유입플' : '트래픽', memo = '엑셀 업로드';
+      let startDate = tomorrow, endDate = addDaysISO(tomorrow, 9), method = '프로그램', memo = '엑셀 업로드';
       let title = '', url = '', refNo = '', keyword = '', inflowKeyword = '', singleMid = '', parentMid = '', priceCompareUrl = '';
 
       if (isLegacyExport) {
@@ -1752,7 +1748,7 @@ function submitExcelUploadModal() {
         priceCompareUrl = cols[4] || '';
         startDate = cols[5] || tomorrow;
         endDate = cols[6] || addDaysISO(startDate, 9);
-        method = cols[7] || '유입플';
+        method = cols[7] || '프로그램';
         memo = cols[8] || '엑셀 업로드';
       } else {
         title = cols[0] || '';
@@ -1762,7 +1758,7 @@ function submitExcelUploadModal() {
         inflowKeyword = cols[4] || '';
         startDate = cols[5] || tomorrow;
         endDate = cols[6] || addDaysISO(startDate, 9);
-        method = cols[7] || '트래픽';
+        method = cols[7] || '프로그램';
         memo = cols[8] || '엑셀 업로드';
       }
 
@@ -1796,7 +1792,7 @@ function downloadSelectedExcel(ws) {
   a.click();
 }
 
-// ==================== SETTLEMENT (하루 단위 분리 + 요일 표시 + 누적표 삭제) ====================
+// ==================== SETTLEMENT (환불 시 전체 합계 일수에서 환불 일수 차감) ====================
 let settlementFilterDate = getTodayISO();
 let settlementAccountChannel = 'all';
 
@@ -1845,7 +1841,11 @@ function buildOrderedUserTree(allowedIds) {
 function renderSettlement(el) {
   const allowedIds = getVisibleUserIds();
   const isTopAdmin = currentUser.role === 'admin' || currentUser.role === 'manager';
-  const ledger = (state.dailyLedger || []).filter(entry => allowedIds.includes(entry.userId) || (entry.operatorId && allowedIds.includes(entry.operatorId)));
+  const activeUserIds = new Set(state.users.map(u => u.id));
+  const ledger = (state.dailyLedger || []).filter(entry =>
+    activeUserIds.has(entry.userId) &&
+    (allowedIds.includes(entry.userId) || (entry.operatorId && allowedIds.includes(entry.operatorId)))
+  );
 
   const inferEntryWs = (entry) => {
     if (entry && (entry.workspace === 'place' || entry.workspace === 'shopping')) return entry.workspace;
@@ -1856,7 +1856,6 @@ function renderSettlement(el) {
     return 'place';
   };
 
-  // 선택한 하루(예: 29일이면 29일만) 기준으로 엄격 분리
   const dayLedger = settlementFilterDate ? ledger.filter(e => e.date === settlementFilterDate) : ledger;
   const channelFilterFn = (ws) => settlementAccountChannel === 'all' || ws === settlementAccountChannel;
   const targetLedger = dayLedger.filter(e => channelFilterFn(inferEntryWs(e)));
@@ -1985,7 +1984,7 @@ function renderSettlement(el) {
   `;
 }
 
-// ==================== ACCOUNTS (상위 계정 밑 하위 계정 계층 정리) ====================
+// ==================== ACCOUNTS ====================
 function canManageAccount(targetUser) {
   if (!currentUser || !targetUser) return false;
   if (targetUser.id === currentUser.id) return false;
@@ -2164,14 +2163,26 @@ function deleteSubAccount(userId) {
   if (!target || !canDeleteAccount(target)) { showToast('해당 하부 계정을 삭제할 권한이 없습니다.'); return; }
   const hasChildren = state.users.some(u => u.parentId === userId);
   const confirmMsg = hasChildren
-    ? `계정(${userId})을 삭제하시겠습니까?\n하위 계정의 상위 계정 정보는 현재 계정(${currentUser.id})으로 이관됩니다.`
-    : `계정(${userId})을 정말 삭제하시겠습니까?`;
+    ? `계정(${userId})을 삭제하시겠습니까?\n해당 계정의 모든 슬롯과 정산 일수 데이터도 함께 삭제됩니다.\n하위 계정의 상위 계정 정보는 현재 계정(${currentUser.id})으로 이관됩니다.`
+    : `계정(${userId})을 정말 삭제하시겠습니까?\n해당 계정의 모든 슬롯과 정산 일수 데이터도 함께 삭제됩니다.`;
   if (!confirm(confirmMsg)) return;
+
+  // 삭제할 계정의 슬롯 번호 수집 후 슬롯 및 정산 일수 기록 완전 삭제
+  const removedSlotNos = new Set(
+    (state.slots || []).filter(s => s.userId === userId).map(s => Number(s.no))
+  );
+  state.slots = (state.slots || []).filter(s => s.userId !== userId);
+  state.dailyLedger = (state.dailyLedger || []).filter(e => {
+    if (e.userId === userId) return false;
+    if (e.slotNo !== null && e.slotNo !== undefined && removedSlotNos.has(Number(e.slotNo))) return false;
+    return true;
+  });
+
   state.users.forEach(u => { if (u.parentId === userId) u.parentId = currentUser.id; });
   state.users = state.users.filter(u => u.id !== userId);
   saveState(true);
   renderAccounts(document.getElementById('view-container'));
-  showToast(`계정(${userId}) 삭제 완료`);
+  showToast(`계정(${userId}) 및 관련 슬롯·일수 데이터 삭제 완료`);
 }
 
 function openAccountModal(mode = 'sub') {
@@ -2198,11 +2209,22 @@ function submitNewAccount() {
   const role = document.getElementById('ac-role').value;
   if (!id || !pw || !name) { showToast('필수 값을 입력하세요.'); return; }
   if (state.users.some(u => u.id === id)) { showToast('이미 존재하는 아이디입니다.'); return; }
+  // 동일 아이디가 과거에 삭제된 적이 있더라도 잔여 슬롯·정산 일수 데이터가 남지 않도록 초기화
+  const staleSlotNos = new Set(
+    (state.slots || []).filter(s => s.userId === id).map(s => Number(s.no))
+  );
+  state.slots = (state.slots || []).filter(s => s.userId !== id);
+  state.dailyLedger = (state.dailyLedger || []).filter(e => {
+    if (e.userId === id) return false;
+    if (e.slotNo !== null && e.slotNo !== undefined && staleSlotNos.has(Number(e.slotNo))) return false;
+    return true;
+  });
+
   state.users.push({ id, pw, name, company: company || name, role, parentId: currentUser.id });
   saveState(true);
   closeAccountModal();
   renderAccounts(document.getElementById('view-container'));
-  showToast(`계정(${id}) 생성 완료`);
+  showToast(`계정(${id}) 생성 완료 (초기화된 상태)`);
 }
 
 // ==================== NOTICES ====================
