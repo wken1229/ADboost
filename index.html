@@ -768,7 +768,36 @@
   </div>
 </div>
 
-<input type="file" id="csv-upload-input" accept=".csv,.xlsx,.xls,.txt" style="display:none" onchange="handleExcelUpload(event)" />
+<!-- ==================== EXCEL UPLOAD MODAL ==================== -->
+<div class="modal-backdrop" id="excel-upload-modal">
+  <div class="modal" style="max-width:460px;">
+    <div class="modal-header" style="padding:18px 22px 10px;">
+      <div>
+        <div class="modal-title" style="font-size:17px;">엑셀로 슬롯 등록</div>
+      </div>
+      <button class="modal-close" onclick="closeExcelUploadModal()">✕</button>
+    </div>
+    <div class="modal-body" style="padding:6px 22px 16px;">
+      <div style="margin-bottom:14px;">
+        <button type="button" class="btn btn-dark" onclick="downloadExcelTemplate()" style="height:36px;padding:0 16px;font-weight:600;">업로드 양식 받기</button>
+      </div>
+      <div class="form-group" style="margin-bottom:10px;">
+        <label class="form-label" style="font-size:12.5px;color:var(--text-primary);font-weight:600;margin-bottom:6px;">엑셀 파일</label>
+        <div style="display:flex;align-items:center;gap:10px;padding:6px 10px;background:var(--bg-input);border:1px solid var(--border);border-radius:var(--radius-sm);">
+          <input type="file" id="excel-modal-file-input" accept=".csv,.xlsx,.xls,.txt" style="width:100%;font-size:12.5px;color:var(--text-primary);cursor:pointer;" onchange="onExcelModalFileChange(event)" />
+        </div>
+      </div>
+      <details style="margin-top:8px;font-size:12px;color:var(--text-secondary);">
+        <summary style="cursor:pointer;font-weight:600;color:var(--text-secondary);padding:4px 0;">양식 안내</summary>
+        <div id="excel-template-guide" style="margin-top:6px;padding:10px 12px;background:#f8fafc;border:1px solid var(--border);border-radius:6px;line-height:1.6;"></div>
+      </details>
+    </div>
+    <div class="modal-footer" style="padding:12px 22px;justify-content:flex-end;gap:8px;">
+      <button type="button" class="btn btn-dark" onclick="closeExcelUploadModal()">닫기</button>
+      <button type="button" class="btn btn-primary" id="excel-modal-submit-btn" onclick="submitExcelUploadModal()" disabled style="opacity:0.5;">등록</button>
+    </div>
+  </div>
+</div>
 
 <!-- ==================== NOTICE POPUP MODAL ==================== -->
 <div class="modal-backdrop" id="notice-popup-backdrop">
@@ -1574,38 +1603,160 @@ function submitNewSlots() {
 }
 
 // ==================== EXCEL ====================
-function triggerExcelUpload() { if (!canAddSlots()) { showToast('직광고주 계정은 엑셀 업로드를 할 수 없습니다.'); return; } const i = document.getElementById('csv-upload-input'); i.value = ''; i.click(); }
-function handleExcelUpload(e) {
-  const file = e.target.files[0];
-  if (!file) return;
+let pendingExcelFile = null;
+
+function openExcelUploadModal() {
+  if (!canAddSlots()) { showToast('직광고주 계정은 엑셀 업로드를 할 수 없습니다.'); return; }
+  pendingExcelFile = null;
+  const fileInput = document.getElementById('excel-modal-file-input');
+  if (fileInput) fileInput.value = '';
+  const submitBtn = document.getElementById('excel-modal-submit-btn');
+  if (submitBtn) { submitBtn.disabled = true; submitBtn.style.opacity = '0.5'; }
+
+  const guideEl = document.getElementById('excel-template-guide');
+  if (guideEl) {
+    if (currentView === 'shopping') {
+      guideEl.innerHTML = '<strong>쇼핑 업로드 양식 열 순서 (CSV)</strong><br/>100위이내 키워드, 단일MID, 원부MID, 상품URL, 가격비교URL, 시작일(선택), 종료일(선택), 작업방식(선택), 메모(선택)<br/><span style="color:var(--text-muted);">※ 위 <strong>업로드 양식 받기</strong> 버튼으로 빈 양식을 내려받아 작성 후 등록하세요.</span>';
+    } else {
+      guideEl.innerHTML = '<strong>플레이스 업로드 양식 열 순서 (CSV)</strong><br/>플레이스명, 플레이스URL, 플레이스번호, 순위추적키워드, 유입키워드, 시작일(선택), 종료일(선택), 작업방식(선택), 메모(선택)<br/><span style="color:var(--text-muted);">※ 위 <strong>업로드 양식 받기</strong> 버튼으로 빈 양식을 내려받아 작성 후 등록하세요.</span>';
+    }
+  }
+  const modal = document.getElementById('excel-upload-modal');
+  if (modal) modal.classList.add('open');
+}
+
+function triggerExcelUpload() {
+  openExcelUploadModal();
+}
+
+function closeExcelUploadModal() {
+  const modal = document.getElementById('excel-upload-modal');
+  if (modal) modal.classList.remove('open');
+  pendingExcelFile = null;
+}
+
+function onExcelModalFileChange(e) {
+  const file = e.target.files && e.target.files[0];
+  pendingExcelFile = file || null;
+  const submitBtn = document.getElementById('excel-modal-submit-btn');
+  if (submitBtn) {
+    submitBtn.disabled = !pendingExcelFile;
+    submitBtn.style.opacity = pendingExcelFile ? '1' : '0.5';
+  }
+}
+
+function downloadExcelTemplate() {
+  const ws = currentView === 'shopping' ? 'shopping' : 'place';
+  const tomorrow = getTomorrowISO();
+  const defaultEnd = addDaysISO(tomorrow, 9);
+  let header, sampleRow, filename;
+  if (ws === 'shopping') {
+    header = ['100위이내 키워드', '단일MID', '원부MID', '상품URL', '가격비교URL', '시작일', '종료일', '작업방식', '메모'];
+    sampleRow = ['샘플키워드', '12345678', '87654321', 'https://shopping.naver.com/', '', tomorrow, defaultEnd, '유입플', ''];
+    filename = `adboost-shopping-upload-template.csv`;
+  } else {
+    header = ['플레이스명', '플레이스URL', '플레이스번호', '순위추적키워드', '유입키워드', '시작일', '종료일', '작업방식', '메모'];
+    sampleRow = ['샘플플레이스', 'https://m.place.naver.com/place/12345678', '12345678', '강남맛집', '강남역맛집', tomorrow, defaultEnd, '트래픽', ''];
+    filename = `adboost-place-upload-template.csv`;
+  }
+  const csv = [header.join(','), sampleRow.map(v => `"${String(v||'').replace(/"/g,'""')}"`).join(',')].join('\n');
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  showToast('업로드 양식 다운로드 완료');
+}
+
+function parseCsvLine(line) {
+  const result = [];
+  let cur = '', inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') {
+      if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; }
+      else inQuotes = !inQuotes;
+    } else if (ch === ',' && !inQuotes) {
+      result.push(cur.trim());
+      cur = '';
+    } else {
+      cur += ch;
+    }
+  }
+  result.push(cur.trim());
+  return result;
+}
+
+function submitExcelUploadModal() {
+  if (!canAddSlots()) { showToast('직광고주 계정은 엑셀 업로드를 할 수 없습니다.'); return; }
+  if (!pendingExcelFile) { showToast('업로드할 파일을 선택해주세요.'); return; }
   const reader = new FileReader();
   reader.onload = ev => {
-    const lines = ev.target.result.split(/\r?\n/).filter(l => l.trim());
+    const lines = String(ev.target.result || '').replace(/^\uFEFF/, '').split(/\r?\n/).filter(l => l.trim());
+    if (lines.length < 2) { showToast('등록할 데이터가 없습니다.'); return; }
+    const headerCols = parseCsvLine(lines[0]);
+    const isLegacyExport = headerCols[0] === 'NO' && headerCols[1] === '유저';
     let added = 0;
     const tomorrow = getTomorrowISO();
     const createdToday = getTodayISO();
     const actorId = currentUser.id;
+    const ws = currentView === 'shopping' ? 'shopping' : 'place';
+
     for (let i = 1; i < lines.length; i++) {
-      const cols = lines[i].split(',').map(c => c.replace(/^"|"$/g, '').trim());
-      if (cols.length < 2) continue;
+      const cols = parseCsvLine(lines[i]);
+      if (cols.every(c => !c)) continue;
       const newNo = state.nextNo++;
-      const startDate = cols[4] || tomorrow;
-      const endDate = cols[5] || addDaysISO(tomorrow, 9);
+      let startDate = tomorrow, endDate = addDaysISO(tomorrow, 9), method = ws === 'shopping' ? '유입플' : '트래픽', memo = '엑셀 업로드';
+      let title = '', url = '', refNo = '', keyword = '', inflowKeyword = '', singleMid = '', parentMid = '', priceCompareUrl = '';
+
+      if (isLegacyExport) {
+        startDate = cols[4] || tomorrow;
+        endDate = cols[5] || addDaysISO(startDate, 9);
+        title = cols[6] || '';
+        url = cols[7] || '';
+        refNo = cols[8] || '';
+        keyword = cols[9] || '';
+        inflowKeyword = cols[10] || '';
+        method = cols[11] || method;
+        memo = cols[12] || memo;
+      } else if (ws === 'shopping') {
+        keyword = cols[0] || '';
+        singleMid = cols[1] || '';
+        parentMid = cols[2] || '';
+        url = cols[3] || '';
+        priceCompareUrl = cols[4] || '';
+        startDate = cols[5] || tomorrow;
+        endDate = cols[6] || addDaysISO(startDate, 9);
+        method = cols[7] || '유입플';
+        memo = cols[8] || '엑셀 업로드';
+      } else {
+        title = cols[0] || '';
+        url = cols[1] || '';
+        refNo = cols[2] || '';
+        keyword = cols[3] || '';
+        inflowKeyword = cols[4] || '';
+        startDate = cols[5] || tomorrow;
+        endDate = cols[6] || addDaysISO(startDate, 9);
+        method = cols[7] || '트래픽';
+        memo = cols[8] || '엑셀 업로드';
+      }
+
       const days = diffDaysInclusive(startDate, endDate);
       state.slots.push({
-        no: newNo, workspace: currentView, userId: actorId, operatorId: actorId, status: '대기', type: '신규',
+        no: newNo, workspace: ws, userId: actorId, operatorId: actorId, status: '대기', type: '신규',
         createdDate: createdToday, startDate, endDate,
-        title: cols[6] || '', url: cols[7] || '', refNo: cols[8] || '', keyword: cols[9] || '',
-        inflowKeyword: cols[10] || '', method: cols[11] || '트래픽', newDays: days, extDays: 0, refundDays: 0, memo: '엑셀 업로드'
+        title, url, refNo, keyword, inflowKeyword, singleMid, parentMid, priceCompareUrl,
+        method, newDays: days, extDays: 0, refundDays: 0, memo
       });
-      logSettlementEvent(actorId, '신규', days, 1, createdToday, newNo, currentView, actorId);
+      logSettlementEvent(actorId, '신규', days, 1, createdToday, newNo, ws, actorId);
       added++;
     }
     saveState(true);
+    closeExcelUploadModal();
     renderWorkspace(document.getElementById('view-container'), currentView);
-    showToast(`${added}건 업로드 완료`);
+    showToast(`${added}건 엑셀 등록 완료`);
   };
-  reader.readAsText(file, 'utf-8');
+  reader.readAsText(pendingExcelFile, 'utf-8');
 }
 function downloadSelectedExcel(ws) {
   const selectedNos = getSelectedNos();
