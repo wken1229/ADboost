@@ -1657,24 +1657,41 @@ function downloadExcelTemplate() {
   const ws = currentView === 'shopping' ? 'shopping' : 'place';
   const tomorrow = getTomorrowISO();
   const defaultEnd = addDaysISO(tomorrow, 9);
-  let header, sampleRow, filename;
+  let header, sampleRows, filename;
+
   if (ws === 'shopping') {
     header = ['100위이내 키워드', '단일MID', '원부MID', '상품URL', '가격비교URL', '시작일', '종료일', '작업방식', '메모'];
-    sampleRow = ['샘플키워드', '12345678', '87654321', 'https://shopping.naver.com/', '', tomorrow, defaultEnd, '유입플', ''];
-    filename = `adboost-shopping-upload-template.csv`;
+    sampleRows = [
+      ['샘플키워드', '12345678', '87654321', 'https://shopping.naver.com/', '', tomorrow, defaultEnd, '프로그램', ''],
+      ['샘플키워드', '12345678', '87654321', 'https://shopping.naver.com/', '', tomorrow, defaultEnd, '리워드', '']
+    ];
+    filename = 'adboost-shopping-upload-template.csv';
   } else {
     header = ['플레이스명', '플레이스URL', '플레이스번호', '순위추적키워드', '유입키워드', '시작일', '종료일', '작업방식', '메모'];
-    sampleRow = ['샘플플레이스', 'https://m.place.naver.com/place/12345678', '12345678', '강남맛집', '강남역맛집', tomorrow, defaultEnd, '트래픽', ''];
-    filename = `adboost-place-upload-template.csv`;
+    sampleRows = [
+      ['샘플 플레이스', 'https://m.place.naver.com/place/12345678', '12345678', '강남맛집', '강남역맛집', tomorrow, defaultEnd, '프로그램', ''],
+      ['샘플 플레이스', 'https://m.place.naver.com/place/12345678', '12345678', '대전 하수구막힘', '대전 갈마동 하수구막힘', tomorrow, defaultEnd, '리워드', '']
+    ];
+    filename = 'adboost-place-upload-template.csv';
   }
-  const csv = [header.join(','), sampleRow.map(v => `"${String(v||'').replace(/"/g,'""')}"`).join(',')].join('\n');
+
+  const lines = [
+    header.join(','),
+    ...sampleRows.map(row => row.map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(','))
+  ];
+  const csv = lines.join('\r\n');
   const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
+  a.href = url;
   a.download = filename;
+  document.body.appendChild(a);
   a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
   showToast('업로드 양식 다운로드 완료');
 }
+
 
 function parseCsvLine(line) {
   const result = [];
