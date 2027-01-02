@@ -452,6 +452,27 @@
     .toolbar, .kpi-strip { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important; width: 100% !important; }
     .table-wrap { width: 100% !important; overflow-x: auto !important; -webkit-overflow-scrolling: touch !important; }
   }
+
+  #top-center-alert {
+    position: fixed;
+    top: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #dc2626;
+    color: #ffffff;
+    padding: 14px 28px;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 700;
+    box-shadow: 0 12px 32px rgba(220, 38, 38, 0.35);
+    z-index: 99999;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+    letter-spacing: -0.2px;
+    border: 1px solid #fca5a5;
+  }
 </style>
 </head>
 <body>
@@ -514,6 +535,7 @@
         <div class="nav-item" data-view="settlement">📅 정산 집계</div>
         <div class="nav-item" data-view="accounts">👥 계정 관리</div>
         <div class="nav-item" data-view="notices">📢 공지사항</div>
+        <div class="nav-item" id="nav-item-ops" data-view="ops" style="display:none;">⚙️ 운영</div>
       </nav>
       <div class="sb-footer">
         <div class="user-chip">
@@ -818,6 +840,7 @@
 </div>
 
 <div id="toast"></div>
+<div id="top-center-alert">작업 마감 되었습니다.</div>
 
 <script>
 // ==================== DATE UTILITIES ====================
@@ -853,6 +876,16 @@ function showToast(msg) {
   clearTimeout(window._toastTimer);
   window._toastTimer = setTimeout(() => t.style.display = 'none', 2800);
 }
+function showTopCenterAlert(msg = '작업 마감 되었습니다.') {
+  const el = document.getElementById('top-center-alert');
+  if (!el) return;
+  el.textContent = msg;
+  el.style.display = 'flex';
+  clearTimeout(window._topCenterAlertTimer);
+  window._topCenterAlertTimer = setTimeout(() => {
+    el.style.display = 'none';
+  }, 2800);
+}
 function escapeAttr(val) {
   return String(val || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
@@ -871,7 +904,8 @@ const defaultState = {
   nextNo: 1,
   slots: [],
   dailyLedger: [],
-  notices: []
+  notices: [],
+  workClosed: false
 };
 
 let state = loadState();
@@ -894,6 +928,7 @@ function normalizeState(parsed) {
   if (!Array.isArray(parsed.notices)) parsed.notices = [];
   if (typeof parsed.nextNo !== 'number' || !Number.isFinite(parsed.nextNo)) parsed.nextNo = 1;
   if (typeof parsed.updatedAt !== 'number' || !Number.isFinite(parsed.updatedAt)) parsed.updatedAt = 0;
+  parsed.workClosed = Boolean(parsed.workClosed);
   return parsed;
 }
 
@@ -1032,7 +1067,8 @@ function mergeStatesBidirectional(localState, remoteState) {
       });
       return merged;
     })(),
-    notices: Array.from(noticeMap.values())
+    notices: Array.from(noticeMap.values()),
+    workClosed: Boolean(base.workClosed)
   });
 }
 
@@ -1171,11 +1207,15 @@ function getVisibleUserIds() {
   }
   return [currentUser.id];
 }
+function isWorkClosedForUser() {
+  return Boolean(state.workClosed) && !isAdminOrMaster();
+}
 function canAddSlots() {
   return Boolean(currentUser && currentUser.role !== 'user');
 }
 function canEditSlot(slot) {
   if (!currentUser || !slot) return false;
+  if (isWorkClosedForUser()) return false;
   if (currentUser.role === 'user') return false;
   if (currentUser.role === 'admin' || currentUser.role === 'manager') return true;
   if (currentUser.role === 'distributor') return getDescendantUserIds(currentUser.id).includes(slot.userId);
@@ -1186,6 +1226,14 @@ function canEditSlotRow(slot) {
   if (!canEditSlot(slot)) return false;
   if (slot.status === '환불' || slot.locked) return false;
   if (slot.status === '진행') return false;
+  return true;
+}
+function shouldShowSlotTypeTag(slot) {
+  if (!slot || !slot.type) return false;
+  if (slot.type === '신규') {
+    if (!slot.createdDate) return true;
+    return slot.createdDate === getTodayISO();
+  }
   return true;
 }
 function getVisibleSlots(workspace = null) {
@@ -1233,7 +1281,11 @@ function enterApp(user, initialView) {
   document.getElementById('topbar-date').textContent = `기본 시작일(익일): ${getTomorrowISO()}`;
   const sbBadge = document.getElementById('sync-badge');
   if (sbBadge) sbBadge.style.display = isAdminOrMaster() ? 'inline-flex' : 'none';
-  const validViews = ['place', 'shopping', 'settlement', 'accounts', 'notices'];
+  const navOps = document.getElementById('nav-item-ops');
+  if (navOps) navOps.style.display = isAdminOrMaster() ? 'flex' : 'none';
+  const validViews = isAdminOrMaster()
+    ? ['place', 'shopping', 'settlement', 'accounts', 'notices', 'ops']
+    : ['place', 'shopping', 'settlement', 'accounts', 'notices'];
   switchView(validViews.includes(initialView) ? initialView : 'place');
   setTimeout(maybeShowNoticePopup, 120);
 }
@@ -1248,6 +1300,8 @@ function logout() {
   currentUser = null;
   const sbBadge = document.getElementById('sync-badge');
   if (sbBadge) sbBadge.style.display = 'none';
+  const navOps = document.getElementById('nav-item-ops');
+  if (navOps) navOps.style.display = 'none';
   sessionStorage.removeItem(SESSION_USER_KEY);
   sessionStorage.removeItem(SESSION_VIEW_KEY);
   sessionStorage.removeItem(NOTICE_POPUP_SESSION_CLOSED_KEY);
@@ -1265,15 +1319,21 @@ document.querySelectorAll('.nav-item').forEach(el => {
 });
 
 function switchView(view) {
+  if (view === 'ops' && !isAdminOrMaster()) {
+    view = 'place';
+  }
   currentView = view;
   if (currentUser) sessionStorage.setItem(SESSION_VIEW_KEY, view);
+  const navOps = document.getElementById('nav-item-ops');
+  if (navOps) navOps.style.display = isAdminOrMaster() ? 'flex' : 'none';
   document.querySelectorAll('.nav-item').forEach(el => el.classList.toggle('active', el.dataset.view === view));
   const titles = {
     place: ['플레이스', '일반키워드'],
     shopping: ['쇼핑', '상품키워드'],
     settlement: ['정산 관리', '정산 집계'],
     accounts: ['회원 관리', '계정 관리'],
-    notices: ['커뮤니티', '공지사항']
+    notices: ['커뮤니티', '공지사항'],
+    ops: ['운영 관리', '운영']
   };
   document.getElementById('topbar-eyebrow').textContent = titles[view][0];
   document.getElementById('topbar-title').textContent = titles[view][1];
@@ -1282,6 +1342,7 @@ function switchView(view) {
   else if (view === 'settlement') renderSettlement(container);
   else if (view === 'accounts') renderAccounts(container);
   else if (view === 'notices') renderNotices(container);
+  else if (view === 'ops') renderOps(container);
 }
 
 // ==================== WORKSPACE ====================
@@ -1322,7 +1383,12 @@ function renderWorkspace(el, ws) {
       ].some(v => String(v || '').toLowerCase().includes(q));
     }
     return true;
-  }).sort((a, b) => b.no - a.no);
+  }).sort((a, b) => {
+    const aBottom = (a.status === '환불' || a.status === '완료') ? 1 : 0;
+    const bBottom = (b.status === '환불' || b.status === '완료') ? 1 : 0;
+    if (aBottom !== bBottom) return aBottom - bBottom;
+    return b.no - a.no;
+  });
 
   const pageSize = state.pageSizes[ws] || 30;
   const computedPages = Math.max(1, Math.ceil(filtered.length / pageSize));
@@ -1356,7 +1422,9 @@ function renderWorkspace(el, ws) {
           <button class="btn btn-dark" id="btn-bulk-extend" onclick="openExtendModal()">연장</button>
           <button class="btn btn-dark" id="btn-bulk-refund" onclick="bulkAction('refund')">환불</button>
           <button class="btn btn-dark" onclick="triggerExcelUpload()">↑ 엑셀업로드</button>
-        ` : `<span style="font-size:12px;color:var(--text-muted);padding:6px 10px;background:#f1f5f9;border-radius:6px;border:1px solid var(--border);">🔒 직광고주 계정은 조회 전용입니다.</span>`}
+        ` : isWorkClosedForUser()
+          ? `<span style="font-size:12px;color:#dc2626;font-weight:700;padding:6px 12px;background:#fef2f2;border-radius:6px;border:1px solid #fca5a5;">⛔ 현재 작업 마감 상태입니다.</span>`
+          : `<span style="font-size:12px;color:var(--text-muted);padding:6px 10px;background:#f1f5f9;border-radius:6px;border:1px solid var(--border);">🔒 직광고주 계정은 조회 전용입니다.</span>`}
         <button class="btn btn-dark" onclick="downloadSelectedExcel('${ws}')">↓ 엑셀다운로드</button>
       </div>
       <div class="toolbar-right">
@@ -1396,7 +1464,7 @@ function renderWorkspace(el, ws) {
               return `<tr>
                 <td><input type="checkbox" class="slot-chk" value="${s.no}" ${canEditSlot(s) ? '' : 'disabled'} onchange="updateBulkButtonState()" /></td>
                 <td>${s.no}</td><td>${escapeAttr(s.userId)}${rowEditable ? '' : ` <span title="${lockReason}" style="font-size:10px;color:#64748b;">🔒</span>`}</td>
-                <td><span class="status-badge ${statusClassMap[s.status]||''}">${statusIconMap[s.status]||''} ${s.status}</span><span class="type-tag">${s.type||'신규'}</span></td>
+                <td><span class="status-badge ${statusClassMap[s.status]||''}">${statusIconMap[s.status]||''} ${s.status}</span>${shouldShowSlotTypeTag(s) ? `<span class="type-tag">${escapeAttr(s.type)}</span>` : ''}</td>
                 <td>${s.startDate}</td><td>${s.endDate}</td>
                 <td><input type="text" class="cell-input" value="${escapeAttr(s.keyword)}" ${dis} onchange="updateSlotField(${s.no},'keyword',this.value)" /></td>
                 <td><input type="text" class="cell-input narrow" value="${escapeAttr(s.singleMid)}" ${dis} onchange="updateSlotField(${s.no},'singleMid',this.value)" /></td>
@@ -1408,7 +1476,7 @@ function renderWorkspace(el, ws) {
             return `<tr>
               <td><input type="checkbox" class="slot-chk" value="${s.no}" ${canEditSlot(s) ? '' : 'disabled'} onchange="updateBulkButtonState()" /></td>
               <td>${s.no}</td><td>${escapeAttr(s.userId)}${rowEditable ? '' : ` <span title="${lockReason}" style="font-size:10px;color:#64748b;">🔒</span>`}</td>
-              <td><span class="status-badge ${statusClassMap[s.status]||''}">${statusIconMap[s.status]||''} ${s.status}</span><span class="type-tag">${s.type||'신규'}</span></td>
+              <td><span class="status-badge ${statusClassMap[s.status]||''}">${statusIconMap[s.status]||''} ${s.status}</span>${shouldShowSlotTypeTag(s) ? `<span class="type-tag">${escapeAttr(s.type)}</span>` : ''}</td>
               <td>${s.startDate}</td><td>${s.endDate}</td>
               <td><input type="text" class="cell-input" value="${escapeAttr(s.title)}" ${dis} onchange="updateSlotField(${s.no},'title',this.value)" /></td>
               <td><input type="text" class="cell-input wide" value="${escapeAttr(s.url)}" ${dis} onchange="updateSlotField(${s.no},'url',this.value)" /></td>
@@ -1465,6 +1533,7 @@ function updateBulkButtonState() {
 let pendingExtendDays = 10;
 let pendingExtendBaseEnd = getTomorrowISO();
 function openExtendModal() {
+  if (state.workClosed) { showTopCenterAlert('작업 마감 되었습니다.'); return; }
   const nos = getSelectedNos();
   if (!nos.length) { showToast('연장할 슬롯을 선택해주세요.'); return; }
   if (nos.some(no => { const s = state.slots.find(x => x.no === no); return s && s.status === '환불'; })) {
@@ -1501,10 +1570,11 @@ function confirmExtendAction() {
 }
 
 function bulkAction(action, extendDays = 10) {
+  if (state.workClosed) { showTopCenterAlert('작업 마감 되었습니다.'); return; }
   if (!canAddSlots()) { showToast('직광고주 계정은 슬롯 작업을 할 수 없습니다.'); return; }
   const nos = getSelectedNos();
   if (!nos.length) { showToast('작업할 슬롯을 선택해주세요.'); return; }
-  let processed = 0, refundBlocked = 0;
+  let processed = 0, refundBlocked = 0, emptyBlocked = 0;
   const actorId = currentUser.id;
 
   state.slots.forEach(s => {
@@ -1512,6 +1582,14 @@ function bulkAction(action, extendDays = 10) {
     if (s.status === '환불') { refundBlocked++; return; }
 
     if (action === 'start') {
+      const ws = s.workspace || currentView;
+      const isEmptySlot = ws === 'shopping'
+        ? (!String(s.keyword || '').trim() && !String(s.singleMid || '').trim() && !String(s.parentMid || '').trim() && !String(s.url || '').trim() && !String(s.priceCompareUrl || '').trim())
+        : (!String(s.title || '').trim() && !String(s.url || '').trim() && !String(s.refNo || '').trim() && !String(s.keyword || '').trim() && !String(s.inflowKeyword || '').trim());
+      if (isEmptySlot) {
+        emptyBlocked++;
+        return;
+      }
       s.status = '진행';
       s.editLocked = true;
       processed++;
@@ -1541,11 +1619,16 @@ function bulkAction(action, extendDays = 10) {
   saveState(true);
   renderWorkspace(document.getElementById('view-container'), currentView);
   updateBulkButtonState();
-  showToast(`${processed}개 슬롯 처리 완료${refundBlocked ? ` (환불 완료 ${refundBlocked}개 제외)` : ''}`);
+  if (action === 'start' && processed === 0 && emptyBlocked > 0) {
+    showToast(`입력 칸이 비어 있는 슬롯은 시작할 수 없습니다. 내용을 먼저 입력해주세요. (${emptyBlocked}개 제외)`);
+  } else {
+    showToast(`${processed}개 슬롯 처리 완료${refundBlocked ? ` (환불 완료 ${refundBlocked}개 제외)` : ''}${emptyBlocked ? ` (미입력 ${emptyBlocked}개 제외)` : ''}`);
+  }
 }
 
 // ==================== SLOT ADD MODAL ====================
 function openSlotModal(ws) {
+  if (state.workClosed) { showTopCenterAlert('작업 마감 되었습니다.'); return; }
   if (!canAddSlots()) { showToast('직광고주 계정은 슬롯을 추가할 수 없습니다.'); return; }
   const isPlace = ws === 'place';
   document.getElementById('sm-eyebrow').textContent = isPlace ? '플레이스 · 일반키워드' : '쇼핑 · 상품키워드';
@@ -1585,6 +1668,7 @@ function updateSlotBtnLabel() {
   document.getElementById('sm-submit-btn').textContent = `+ 슬롯등록 ${cnt}개`;
 }
 function submitNewSlots() {
+  if (state.workClosed) { showTopCenterAlert('작업 마감 되었습니다.'); return; }
   if (!canAddSlots()) { showToast('직광고주 계정은 슬롯을 추가할 수 없습니다.'); return; }
   const userId = document.getElementById('sm-user').value;
   const count = Math.max(1, Number(document.getElementById('sm-count').value) || 1);
@@ -2309,6 +2393,51 @@ function deleteNotice(id) {
   saveState(true);
   renderNotices(document.getElementById('view-container'));
   showToast('공지사항이 삭제되었습니다.');
+}
+
+// ==================== OPS (관리자 전용 운영 메뉴) ====================
+function renderOps(el) {
+  if (!isAdminOrMaster()) {
+    el.innerHTML = `<div class="panel" style="text-align:center;padding:40px;color:#dc2626;font-weight:700;">관리자 계정만 접근할 수 있는 메뉴입니다.</div>`;
+    return;
+  }
+  const closed = Boolean(state.workClosed);
+  el.innerHTML = `
+    <div class="panel" style="max-width:680px;">
+      <div class="panel-title">전체 작업 마감 / 시작 제어 (관리자 전용)</div>
+      <div style="display:flex;align-items:center;gap:12px;padding:16px 18px;border-radius:10px;border:1px solid ${closed ? '#fca5a5' : '#86efac'};background:${closed ? '#fef2f2' : '#f0fdf4'};margin-bottom:20px;">
+        <div style="font-size:28px;">${closed ? '⛔' : '✅'}</div>
+        <div>
+          <div style="font-size:15px;font-weight:700;color:${closed ? '#991b1b' : '#166534'};">
+            현재 상태: ${closed ? '작업 마감 (관리자 외 전체 작업 차단됨)' : '작업 진행 중 (정상 이용 가능)'}
+          </div>
+          <div style="font-size:12.5px;color:${closed ? '#b91c1c' : '#15803d'};margin-top:4px;">
+            ${closed
+              ? '관리자 계정을 제외한 모든 계정(총판·대행사·직광고주)의 슬롯 등록, 시작·중지·연장·환불, 엑셀 업로드, 슬롯 수정이 잠겨 있습니다.'
+              : '작업 마감을 누르면 관리자가 다시 작업 시작을 누를 때까지 모든 하위 계정의 작업이 즉시 차단됩니다.'}
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;">
+        <button type="button" class="btn" onclick="setWorkClosed(true)" style="height:44px;padding:0 24px;font-size:14px;background:${closed ? '#991b1b' : '#dc2626'};color:#ffffff;${closed ? 'opacity:0.65;' : ''}">
+          ⛔ 작업 마감
+        </button>
+        <button type="button" class="btn" onclick="setWorkClosed(false)" style="height:44px;padding:0 24px;font-size:14px;background:${closed ? '#059669' : '#047857'};color:#ffffff;${!closed ? 'opacity:0.65;' : ''}">
+          ▶️ 작업 시작
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+function setWorkClosed(closed) {
+  if (!isAdminOrMaster()) { showToast('관리자 계정만 실행할 수 있습니다.'); return; }
+  state.workClosed = Boolean(closed);
+  saveState(true);
+  renderOps(document.getElementById('view-container'));
+  showToast(state.workClosed
+    ? '작업이 마감되었습니다. 관리자 외 모든 계정의 작업이 차단됩니다.'
+    : '작업이 시작되었습니다. 모든 계정이 정상적으로 작업할 수 있습니다.');
 }
 
 // ==================== NOTICE POPUP ====================
